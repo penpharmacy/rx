@@ -1,4 +1,4 @@
-
+<!DOCTYPE html>
 <html lang="th" class="light">
 <head>
     <meta charset="UTF-8">
@@ -1254,24 +1254,45 @@ function normalizeUserRecords(rawUsers) {
 }
 
 // ==================== GOOGLE SHEETS REAL-TIME SYNC ENGINE ====================
+let isPushingToCloud = false;
+let lastLocalWriteTime = 0;
+
+function markLocalWrite() {
+    lastLocalWriteTime = Date.now();
+}
+
 async function pushRecordToGoogleSheet(actionName, payloadObj) {
     if (actionName === 'saveNotification' && payloadObj && payloadObj.Type !== '__SYS_CONFIG__' && payloadObj.UserID !== '__SYS_CONFIG__') {
         return { status: 'skipped_local_only' };
     }
     const url = getGasUrl();
     if (!url || !url.startsWith('http')) return null;
+    markLocalWrite();
+    isPushingToCloud = true;
     updateSyncStatusUI('กำลังบันทึก Google Sheets...', 'amber');
     try {
         const res = await fetch(url, {
             method: 'POST',
+            cache: 'no-store',
             body: JSON.stringify({ action: actionName, payload: payloadObj })
         });
         const data = await res.json();
+        markLocalWrite();
         updateSyncStatusUI(`ซิงก์: ${TARGET_SPREADSHEET_NAME}`, 'emerald');
         return data;
     } catch (err) {
         updateSyncStatusUI('ออฟไลน์ (บันทึกในเครื่อง)', 'slate');
         return null;
+    } finally {
+        isPushingToCloud = false;
+    }
+}
+
+async function bootstrapDefaultDeptProfIfMissing(remote) {
+    const hasRemoteDeptProf = Array.isArray(remote.Notifications) &&
+        remote.Notifications.some(n => n.NotificationID === 'SYS_CFG_DEPT_PROF' && String(n.Message || '').startsWith('__SYS_CHUNK__:DeptProfBundle:'));
+    if (!hasRemoteDeptProf && getGasUrl().startsWith('http')) {
+        await syncGlobalSettingsToCloud();
     }
 }
 
@@ -1283,6 +1304,7 @@ async function syncAllDataWithGoogleSheet(showToast = false) {
     try {
         const res = await fetch(url, {
             method: 'POST',
+            cache: 'no-store',
             body: JSON.stringify({ action: 'syncAllData', payload: {} })
         });
         const json = await res.json();
@@ -1337,6 +1359,7 @@ async function syncAllDataWithGoogleSheet(showToast = false) {
             applyCourseCoverRegistryToCourses();
             applyDeletedRegistryFilter();
             await saveDB();
+            await bootstrapDefaultDeptProfIfMissing(remote);
             applyGlobalSiteTheme();
             populateRegisterDropdowns();
             refreshOpenCertificateModalIfAny();
@@ -1877,6 +1900,76 @@ function isSlidePresentationUrl(url) {
     const u = String(url || '').trim();
     if (!u) return false;
     return /(canva\.com|docs\.google\.com\/presentation|slides\.google\.com|\.(ppt|pptx|pdf)(\?.*)?$|1drv\.ms|onedrive\.live\.com)/i.test(u);
+}
+
+function buildLessonNewWindowTargetUrl(lessonObj) {
+    if (!lessonObj || typeof lessonObj !== 'object') return '';
+    const candidates = [
+        lessonObj.CanvaURL,
+        lessonObj.PDFURL,
+        lessonObj.VideoURL,
+        lessonObj.ImageURL
+    ];
+    for (const raw of candidates) {
+        const val = String(raw || '').trim();
+        if (val) return val;
+    }
+
+    const extraList = Array.isArray(lessonObj.ExtraMedia) ? lessonObj.ExtraMedia : [];
+    for (const item of extraList) {
+        if (!item) continue;
+        const val = String(item.value || '').trim();
+        if (val && (item.type === 'link' || item.type === 'file' || item.type === 'image' || /^https?:\/\//i.test(val) || /^data:/i.test(val))) {
+            return val;
+        }
+    }
+
+    const textParts = [];
+    if (lessonObj.Title) textParts.push(`บทเรียน: ${lessonObj.Title}`);
+    if (lessonObj.Description) textParts.push(lessonObj.Description);
+    if (lessonObj.ExtraText) textParts.push(lessonObj.ExtraText);
+    extraList.forEach(item => {
+        if (item && item.type === 'text' && item.value) {
+            textParts.push(`${item.title ? item.title + ': ' : ''}${item.value}`);
+        }
+    });
+
+    const combinedText = textParts.join('\n\n').trim();
+    if (!combinedText) return '';
+
+    const safeHtml = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${sanitizeHTML(lessonObj.Title || 'เนื้อหาบทเรียน')}</title><style>body{font-family:'Noto Sans Thai',sans-serif;line-height:1.7;background:#f8fafc;color:#1e293b;margin:0;padding:24px;}article{max-width:860px;margin:0 auto;background:#fff;padding:32px;border-radius:20px;box-shadow:0 10px 30px rgba(15,23,42,.08);white-space:pre-line;}</style></head><body><article>${sanitizeHTML(combinedText)}</article></body></html>`;
+    return 'data:text/html;charset=utf-8,' + encodeURIComponent(safeHtml);
+}
+
+function openLessonMediaInNewWindow(lessonId) {
+    const lessonObj = (db.Lessons || []).find(l => l.LessonID === lessonId);
+    const targetUrl = buildLessonNewWindowTargetUrl(lessonObj);
+    if (!targetUrl) {
+        showNonBlockingToast('ไม่พบสื่อหรือข้อมูลสำหรับเปิดในหน้าต่างใหม่', 'warning');
+        return;
+    }
+
+    if (targetUrl.startsWith('data:')) {
+        fetch(targetUrl)
+            .then(r => r.blob())
+            .then(blob => {
+                const blobUrl = URL.createObjectURL(blob);
+                const win = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                if (!win) {
+                    openFullscreenMediaViewer('slide', targetUrl, lessonObj?.Title || 'สื่อบทเรียน');
+                }
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            })
+            .catch(() => {
+                openFullscreenMediaViewer('slide', targetUrl, lessonObj?.Title || 'สื่อบทเรียน');
+            });
+        return;
+    }
+
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!win) {
+        openFullscreenMediaViewer('slide', targetUrl, lessonObj?.Title || 'สื่อบทเรียน');
+    }
 }
 
 function openFullscreenMediaViewer(type, srcUrl, titleText = '') {
@@ -4422,9 +4515,9 @@ function openCoursePlayer(courseId, lessonId) {
                             <button type="button" onclick="openFullscreenMediaViewer('slide', decodeURIComponent('${encodeURIComponent(currentLesson.CanvaURL)}'), decodeURIComponent('${encodeURIComponent(currentLesson.Title || 'สไลด์ / Canva')}'))" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold shadow-sm transition">
                                 <i class="fa-solid fa-expand mr-1"></i> ขยายเต็มจอ
                             </button>
-                            <a href="${sanitizeHTML(currentLesson.CanvaURL)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold shadow-sm transition">
+                            <button type="button" onclick="openLessonMediaInNewWindow('${currentLesson.LessonID}')" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold shadow-sm transition">
                                 <i class="fa-solid fa-up-right-from-square mr-1"></i> เปิดดูสไลด์ในหน้าต่างใหม่
-                            </a>
+                            </button>
                         </div>
                     </div>
                     <div class="aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 relative">
@@ -8591,6 +8684,9 @@ function renderAdminDBView(container) {
                 <p class="text-xs text-slate-500">แสดง แก้ไข และลบข้อมูลทุกตารางในระบบแบบเรียลไทม์ (เชื่อมต่อกับ Google Sheets: pharmacyelearn)</p>
             </div>
             <div class="flex flex-wrap gap-2">
+                <button onclick="hardResetLocalCacheAndReloadFromSheets()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow" title="ล้างข้อมูลแคชเก่าที่ค้างอยู่ในเบราว์เซอร์ทั้งหมด แล้วดึงข้อมูลใหม่ล่าสุดจาก Google Sheets">
+                    <i class="fa-solid fa-broom mr-1"></i> ล้างข้อมูลในเครื่องและโหลดใหม่จาก Google Sheets
+                </button>
                 <button onclick="clearAdminDbTableAll('${adminDbTable}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
                     <i class="fa-solid fa-trash-can mr-1"></i> ลบทั้งหมด / เคลียร์ตาราง ${sanitizeHTML(adminDbTable)}
                 </button>
@@ -8663,8 +8759,11 @@ function editAdminDbRow(tableName, rowIdx) {
             if (res.isConfirmed && res.value !== undefined) {
                 rows[rowIdx] = res.value.trim();
                 saveDB();
+                if (tableName === 'HospitalDepartments' || tableName === 'Professions') {
+                    syncGlobalSettingsToCloud();
+                }
                 renderAdminDBView(document.getElementById('mainViewContent'));
-                showNonBlockingToast('บันทึกการแก้ไขข้อมูลเรียบร้อยแล้ว', 'success');
+                showNonBlockingToast('บันทึกและซิงก์การแก้ไขข้อมูลเรียบร้อยแล้ว', 'success');
             }
         });
         return;
@@ -8805,6 +8904,9 @@ function deleteAdminDbRow(tableName, rowIdx) {
     }).then(res => {
         if (res.isConfirmed) {
             rows.splice(rowIdx, 1);
+            if (tableName === 'HospitalDepartments' || tableName === 'Professions') {
+                syncGlobalSettingsToCloud();
+            }
             if (tableName === 'Notifications') {
                 if (row && String(row.NotificationID || '').startsWith('SYS_CFG_CERT_D_')) {
                     const dk = String(row.NotificationID).replace('SYS_CFG_CERT_D_', '');
@@ -8944,6 +9046,83 @@ async function clearAdminDbTableAll(tableName) {
         if (tableName === 'Courses' || tableName === 'Lessons' || tableName === 'Quiz') {
             pushDeletedRegistryToCloud();
         }
+    }
+}
+
+async function hardResetLocalCacheAndReloadFromSheets() {
+    if (!hasPermission('viewDB')) return;
+
+    const confirmRes = await Swal.fire({
+        title: 'ล้างข้อมูลในเครื่องและโหลดใหม่จาก Google Sheets?',
+        html: `<div class="text-left text-xs text-slate-600 space-y-2">
+            <p>ระบบจะล้างข้อมูลแคชที่ค้างอยู่ในเบราว์เซอร์เครื่องนี้ทั้งหมด (<code>localStorage</code> และ <code>IndexedDB</code>) แล้วดึงข้อมูลชุดปัจจุบันจาก Google Sheets (<code>${TARGET_SPREADSHEET_NAME}</code>) มาแสดงใหม่ทันที</p>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                <i class="fa-solid fa-circle-info mr-1"></i> ข้อมูลจริงใน Google Sheets ของคุณจะไม่ถูกลบ และบัญชีที่กำลังเข้าสู่ระบบอยู่จะยังคงใช้งานต่อได้ทันที
+            </div>
+        </div>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: '<i class="fa-solid fa-rotate mr-1"></i> ล้างแคชและโหลดใหม่ทันที',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#d97706'
+    });
+
+    if (!confirmRes.isConfirmed) return;
+
+    Swal.fire({
+        title: 'กำลังล้างแคชในเครื่องและดึงข้อมูลใหม่...',
+        text: 'กรุณารอสักครู่',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+    });
+
+    try {
+        isSyncingNow = true;
+        const keptGasUrl = getGasUrl();
+
+        try {
+            localStorage.removeItem('edulearn_hospital_db_v4');
+            localStorage.removeItem('edulearn_deleted_registry');
+        } catch (e) {}
+
+        deletedRegistry = { Courses: [], Lessons: [], Quiz: [], Notifications: [], CertSettings: [] };
+        eduMediaLastPersisted.clear();
+
+        try {
+            const idb = await openEduMediaDatabase();
+            await new Promise((resolve) => {
+                const tx = idb.transaction(EDU_MEDIA_STORE_NAME, 'readwrite');
+                tx.objectStore(EDU_MEDIA_STORE_NAME).clear();
+                tx.oncomplete = resolve;
+                tx.onerror = resolve;
+                tx.onabort = resolve;
+            });
+        } catch (e) {}
+
+        db = JSON.parse(JSON.stringify(initialDatabase));
+        db.SiteThemeSettings.gasWebAppUrl = keptGasUrl;
+        db.CourseCoverRegistry = {};
+        db.SavedLearningStates = {};
+        ensureDefaultAdminExists();
+
+        isSyncingNow = false;
+
+        await syncAllDataWithGoogleSheet(false);
+
+        Swal.fire({
+            icon: 'success',
+            title: 'ล้างข้อมูลในเครื่องและโหลดใหม่สำเร็จ!',
+            text: 'ข้อมูลทั้งหมดถูกซิงก์ตรงกับ Google Sheets ล่าสุดเรียบร้อยแล้ว',
+            confirmButtonColor: '#059669'
+        });
+    } catch (err) {
+        isSyncingNow = false;
+        Swal.fire({
+            icon: 'error',
+            title: 'เกิดข้อผิดพลาดในการล้างแคช',
+            text: err.message || 'กรุณาลองใหม่อีกครั้ง',
+            confirmButtonColor: '#e11d48'
+        });
     }
 }
 
@@ -9104,6 +9283,7 @@ function buildGlobalConfigSnapshot() {
 }
 
 async function syncGlobalSettingsToCloud() {
+    markLocalWrite();
     const chunks = buildGlobalConfigChunks();
     const nowStr = getNowThai();
     const tasks = [];
@@ -9130,6 +9310,7 @@ async function syncGlobalSettingsToCloud() {
     }));
 
     await Promise.allSettled(tasks);
+    markLocalWrite();
 }
 
 function applyRemoteGlobalSettings(remote) {
@@ -9285,24 +9466,26 @@ function startRealtimeSyncEngine() {
     if (realtimeSyncTimer) clearInterval(realtimeSyncTimer);
 
     realtimeSyncTimer = setInterval(() => {
-        if (document.visibilityState === 'visible' && !isSyncingNow && !Swal.isVisible()) {
+        if (document.visibilityState === 'visible' && !isSyncingNow && !isPushingToCloud && !Swal.isVisible()) {
             const modalOpen = ['courseModal', 'lessonModal', 'quizModal'].some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
             });
-            if (!modalOpen) {
+            if (!modalOpen && (Date.now() - lastLocalWriteTime) > 1500) {
                 silentRealtimePullFromCloud();
             }
         }
-    }, 2500);
+    }, 2000);
 
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
+        if (document.visibilityState === 'visible' && !isPushingToCloud) {
             silentRealtimePullFromCloud();
         }
     });
     window.addEventListener('focus', () => {
-        silentRealtimePullFromCloud();
+        if (!isPushingToCloud) {
+            silentRealtimePullFromCloud();
+        }
     });
 
     window.addEventListener('storage', async (e) => {
@@ -9330,7 +9513,9 @@ function startRealtimeSyncEngine() {
 async function silentRealtimePullFromCloud() {
     await localMediaRestorePromise;
     const url = getGasUrl();
-    if (!url || !url.startsWith('http') || isSyncingNow) return;
+    if (!url || !url.startsWith('http') || isSyncingNow || isPushingToCloud) return;
+    if ((Date.now() - lastLocalWriteTime) < 1500) return;
+    const pullStartedAt = Date.now();
     isSyncingNow = true;
     try {
         const prevSignature = JSON.stringify({
@@ -9347,9 +9532,11 @@ async function silentRealtimePullFromCloud() {
 
         const res = await fetch(url, {
             method: 'POST',
+            cache: 'no-store',
             body: JSON.stringify({ action: 'syncAllData', payload: {} })
         });
         const json = await res.json();
+        if (isPushingToCloud || lastLocalWriteTime > pullStartedAt) return;
         if (json.status === 'success' && json.data) {
             if (json.spreadsheetId && json.spreadsheetId !== TARGET_SPREADSHEET_ID) {
                 updateSyncStatusUI('⚠ เชื่อมต่อผิดชีต!', 'amber');
