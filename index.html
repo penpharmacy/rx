@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>E-Learning Pharmacy - ระบบบทเรียนออนไลน์อัจฉริยะ</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -371,7 +374,7 @@
                 <i id="darkModeIcon" class="fa-solid fa-moon"></i>
             </button>
 
-            <button onclick="clearBrowserCacheAndFreeMemory()" id="btnClearCacheTop" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-amber-600 dark:text-amber-300 hover:scale-105 transition" title="เคลียร์แคชเพื่อเพิ่มหน่วยความจำ">
+            <button onclick="forceSyncAndClearDeviceCache()" id="btnClearCacheTop" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-amber-600 dark:text-amber-300 hover:scale-105 transition" title="ล้างแคชเก่าในเครื่องและซิงก์ข้อมูลล่าสุดจาก Google Sheets">
                 <i class="fa-solid fa-broom"></i>
             </button>
 
@@ -814,21 +817,36 @@
 
 <script>
 /**
- * ============================================================================
- * E-LEARNING PHARMACY - FULL ENTERPRISE SPA CONTROLLER + GOOGLE SHEETS SYNC
- * เชื่อมต่อกับ Google Sheet: pharmacyelearn (1VNOesayYl-mVbEgPurtE2luadyiQDPJAPjIQl3PEDUo)
- * ============================================================================
+- ============================================================================
+- E-LEARNING PHARMACY - FULL ENTERPRISE SPA CONTROLLER + GOOGLE SHEETS SYNC
+- เชื่อมต่อกับ Google Sheet: pharmacyelearn (1VNOesayYl-mVbEgPurtE2luadyiQDPJAPjIQl3PEDUo)
+- ============================================================================
  */
+const GLOBAL_CACHE_VERSION = "pharmacyelearn_sync_2026_11_29_v1";
+const DB_STORAGE_KEY = "edulearn_hospital_db_v5";
 const TARGET_SPREADSHEET_ID = "1VNOesayYl-mVbEgPurtE2luadyiQDPJAPjIQl3PEDUo";
 const TARGET_SPREADSHEET_NAME = "pharmacyelearn";
 const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwwpDj4X0KCPURHUE7fz3D18zf3LmQZ9IOYa5Bt94OzzIoPRaodtTQDiuD-1TvVbmScNQ/exec";
 const OLD_GAS_WEB_APP_URLS = [
+    "https://script.google.com/macros/s/AKfycby-dRnKV2_JbEryuZOPVEkRHBwFfkqz2m5wwOjf35_ga0-iGJYPiUxKQFv4CfpJvOZspA/exec",
     "https://script.google.com/macros/s/AKfycbx2pMnpOdEiAbV5aRWLJQY4LmYVezEt4ShoPgg4sE0wF4UVFAjRjm9tv4aDIQx5UK-Y/exec",
     "https://script.google.com/macros/s/AKfycbx7gmB-BKhktBmznnya56vj7H77h6GUwiUIFN1nVydzbwZN-Q7RRSoSk9ZKKPIKol7CvA/exec",
     "https://script.google.com/macros/s/AKfycbwtlphWKDBo2XsUrJLLb3JRJnulRGvHg2iVA4yAqi0LhF2EBuGChhGUEgEdF-GOcrJoog/exec",
     "https://script.google.com/macros/s/AKfycbzdAxkuQ6t-To6H41roXSQrEkMyvdvocBe-NL7uTM2F1XIdB0cXIoI-bIit-aCE69du8g/exec",
     "https://script.google.com/macros/s/AKfycbyQIj2_KyYMZ10OzvY3TiSTlg3tIwBA7zQHeiifPu0K3dmH63lBTeowAV4Ff-1taADv3g/exec"
 ];
+
+// บังคับล้างแคชเวอร์ชันเก่าของทุกเครื่องทันทีที่เปิดหน้าเว็บ เพื่อให้ทุกเครื่องดึงข้อมูลล่าสุดจาก Google Sheets ตรงกัน 100%
+let isFirstBootAfterUpgrade = false;
+try {
+    if (localStorage.getItem('edulearn_cache_version') !== GLOBAL_CACHE_VERSION) {
+        localStorage.removeItem('edulearn_hospital_db_v4');
+        localStorage.removeItem('edulearn_deleted_registry');
+        localStorage.removeItem(DB_STORAGE_KEY);
+        localStorage.setItem('edulearn_cache_version', GLOBAL_CACHE_VERSION);
+        isFirstBootAfterUpgrade = true;
+    }
+} catch (e) {}
 
 function getGasUrl() {
     let url = (db && db.SiteThemeSettings && db.SiteThemeSettings.gasWebAppUrl) || DEFAULT_GAS_WEB_APP_URL;
@@ -1027,7 +1045,7 @@ const initialDatabase = {
 
 let db;
 try {
-    db = JSON.parse(localStorage.getItem('edulearn_hospital_db_v4')) || JSON.parse(JSON.stringify(initialDatabase));
+    db = JSON.parse(localStorage.getItem(DB_STORAGE_KEY)) || JSON.parse(JSON.stringify(initialDatabase));
 } catch (e) {
     db = JSON.parse(JSON.stringify(initialDatabase));
 }
@@ -1261,20 +1279,27 @@ function markLocalWrite() {
     lastLocalWriteTime = Date.now();
 }
 
+function getFreshGasEndpoint() {
+    const base = getGasUrl();
+    if (!base || !base.startsWith('http')) return '';
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}t=${Date.now()}`;
+}
+
 async function pushRecordToGoogleSheet(actionName, payloadObj) {
-    if (actionName === 'saveNotification' && payloadObj && payloadObj.Type !== '__SYS_CONFIG__' && payloadObj.UserID !== '__SYS_CONFIG__') {
-        return { status: 'skipped_local_only' };
-    }
-    const url = getGasUrl();
-    if (!url || !url.startsWith('http')) return null;
+    const endpoint = getFreshGasEndpoint();
+    if (!endpoint) return null;
     markLocalWrite();
     isPushingToCloud = true;
     updateSyncStatusUI('กำลังบันทึก Google Sheets...', 'amber');
     try {
-        const res = await fetch(url, {
+        const cleanPayload = (payloadObj && typeof payloadObj === 'object') ? { ...payloadObj } : payloadObj;
+        if (cleanPayload && '_localOnly' in cleanPayload) delete cleanPayload._localOnly;
+
+        const res = await fetch(endpoint, {
             method: 'POST',
             cache: 'no-store',
-            body: JSON.stringify({ action: actionName, payload: payloadObj })
+            body: JSON.stringify({ action: actionName, payload: cleanPayload })
         });
         const data = await res.json();
         markLocalWrite();
@@ -1296,13 +1321,85 @@ async function bootstrapDefaultDeptProfIfMissing(remote) {
     }
 }
 
+function mergeRemoteDataAuthoritatively(remote) {
+    // 1. ล้าง deletedRegistry เดิมในเครื่องแล้วอิงจาก Cloud เป็นหลัก เพื่อไม่ให้เครื่องเก่าแอบซ่อนบทเรียนหรือคอร์สที่มีอยู่จริงใน Google Sheets
+    deletedRegistry = { Courses: [], Lessons: [], Quiz: [], Notifications: [], CertSettings: [] };
+    applyRemoteGlobalSettings(remote);
+
+    // 2. อัปเดต Users ให้ตรงกับ Google Sheets
+    if (Array.isArray(remote.Users) && remote.Users.length > 0) {
+        db.Users = normalizeUserRecords(remote.Users);
+    }
+    ensureDefaultAdminExists();
+
+    // 3. อัปเดต Courses จาก Google Sheets (Single Source of Truth)
+    if (Array.isArray(remote.Courses)) {
+        const delCourseSet = new Set(deletedRegistry.Courses || []);
+        db.Courses = remote.Courses
+            .filter(c => c && c.CourseID && !delCourseSet.has(c.CourseID))
+            .map(c => ({
+                ...c,
+                Professions: typeof c.Professions === 'string'
+                    ? c.Professions.split(',').map(s => s.trim()).filter(Boolean)
+                    : (Array.isArray(c.Professions) && c.Professions.length ? c.Professions : ['ALL'])
+            }));
+    }
+
+    // 4. อัปเดต Lessons จาก Google Sheets (Single Source of Truth)
+    if (Array.isArray(remote.Lessons)) {
+        const delLessonSet = new Set(deletedRegistry.Lessons || []);
+        db.Lessons = remote.Lessons
+            .filter(l => l && l.LessonID && !delLessonSet.has(l.LessonID))
+            .map(l => ({
+                ...l,
+                Professions: typeof l.Professions === 'string'
+                    ? l.Professions.split(',').map(s => s.trim()).filter(Boolean)
+                    : (Array.isArray(l.Professions) && l.Professions.length ? l.Professions : ['ALL']),
+                StrictVideo: l.StrictVideo === true || String(l.StrictVideo).toUpperCase() === 'TRUE'
+            }));
+    }
+
+    // 5. อัปเดต Progress, Quiz, Scores, Certificates ให้ตรงกับ Google Sheets
+    if (Array.isArray(remote.Progress)) db.Progress = remote.Progress;
+    if (Array.isArray(remote.Quiz)) {
+        const delQuizSet = new Set(deletedRegistry.Quiz || []);
+        db.Quiz = remote.Quiz.filter(q => q && q.QuizID && !delQuizSet.has(q.QuizID));
+    }
+    if (Array.isArray(remote.Scores)) db.Scores = remote.Scores;
+    if (Array.isArray(remote.Certificates)) db.Certificates = remote.Certificates;
+
+    // 6. อัปเดต Notifications ให้ตรงกันทุกเครื่อง (ไม่ค้าง Notification เก่าในเครื่อง)
+    if (Array.isArray(remote.Notifications)) {
+        const delNotifSet = new Set(deletedRegistry.Notifications || []);
+        const readIdsSet = new Set(
+            (db.Notifications || [])
+                .filter(n => n.Status === 'Read' && n.Type !== '__SYS_CONFIG__')
+                .map(n => n.NotificationID)
+        );
+        const remoteNormalNotifs = remote.Notifications
+            .filter(n => n && n.Type !== '__SYS_CONFIG__' && n.UserID !== '__SYS_CONFIG__' && !delNotifSet.has(n.NotificationID))
+            .map(n => ({
+                ...n,
+                Status: readIdsSet.has(n.NotificationID) ? 'Read' : (n.Status || 'Unread')
+            }));
+        const remoteSysNotifs = remote.Notifications.filter(n => n && (n.Type === '__SYS_CONFIG__' || n.UserID === '__SYS_CONFIG__'));
+
+        const mergedMap = new Map();
+        remoteNormalNotifs.forEach(n => mergedMap.set(n.NotificationID, n));
+        db.Notifications = [...Array.from(mergedMap.values()), ...remoteSysNotifs];
+    }
+
+    applyCourseCoverRegistryToCourses();
+    applyDeletedRegistryFilter();
+}
+
 async function syncAllDataWithGoogleSheet(showToast = false) {
     await localMediaRestorePromise;
-    const url = getGasUrl();
-    if (!url || !url.startsWith('http')) return;
+    const endpoint = getFreshGasEndpoint();
+    if (!endpoint) return;
     updateSyncStatusUI('กำลังซิงก์ข้อมูล...', 'amber');
     try {
-        const res = await fetch(url, {
+        const res = await fetch(endpoint, {
             method: 'POST',
             cache: 'no-store',
             body: JSON.stringify({ action: 'syncAllData', payload: {} })
@@ -1326,38 +1423,7 @@ async function syncAllDataWithGoogleSheet(showToast = false) {
                 return;
             }
             const remote = json.data;
-            if (Array.isArray(remote.Users) && remote.Users.length > 0) db.Users = normalizeUserRecords(remote.Users);
-            ensureDefaultAdminExists();
-            if (Array.isArray(remote.Courses)) db.Courses = remote.Courses.map(c => ({
-                ...c,
-                Professions: typeof c.Professions === 'string' ? c.Professions.split(',').map(s => s.trim()).filter(Boolean) : (c.Professions || ['ALL'])
-            }));
-            if (Array.isArray(remote.Lessons)) db.Lessons = remote.Lessons.map(l => ({
-                ...l,
-                Professions: typeof l.Professions === 'string' ? l.Professions.split(',').map(s => s.trim()).filter(Boolean) : (l.Professions || ['ALL']),
-                StrictVideo: l.StrictVideo === true || String(l.StrictVideo).toUpperCase() === 'TRUE'
-            }));
-            if (Array.isArray(remote.Progress)) db.Progress = remote.Progress;
-            if (Array.isArray(remote.Quiz)) db.Quiz = remote.Quiz;
-            if (Array.isArray(remote.Scores)) db.Scores = remote.Scores;
-            if (Array.isArray(remote.Certificates)) db.Certificates = remote.Certificates;
-            if (Array.isArray(remote.Notifications)) {
-                const delNotifSet = new Set(deletedRegistry.Notifications || []);
-                const remoteNormalNotifs = remote.Notifications.filter(n =>
-                    n.Type !== '__SYS_CONFIG__' && n.UserID !== '__SYS_CONFIG__' && !delNotifSet.has(n.NotificationID)
-                );
-                const remoteSysNotifs = remote.Notifications.filter(n => n.Type === '__SYS_CONFIG__' || n.UserID === '__SYS_CONFIG__');
-                const localOnlyNotifs = (db.Notifications || []).filter(n =>
-                    n.Type !== '__SYS_CONFIG__' && n.UserID !== '__SYS_CONFIG__' && n._localOnly && !delNotifSet.has(n.NotificationID)
-                );
-                const mergedMap = new Map();
-                remoteNormalNotifs.forEach(n => mergedMap.set(n.NotificationID, n));
-                localOnlyNotifs.forEach(n => mergedMap.set(n.NotificationID, n));
-                db.Notifications = [...Array.from(mergedMap.values()), ...remoteSysNotifs];
-            }
-            applyRemoteGlobalSettings(remote);
-            applyCourseCoverRegistryToCourses();
-            applyDeletedRegistryFilter();
+            mergeRemoteDataAuthoritatively(remote);
             await saveDB();
             await bootstrapDefaultDeptProfIfMissing(remote);
             applyGlobalSiteTheme();
@@ -1413,7 +1479,7 @@ function hasPermission(permKey) {
 }
 
 // ระบบแยกไฟล์สื่อขนาดใหญ่ลง IndexedDB เพื่อป้องกันพื้นที่เต็ม
-const EDU_MEDIA_DB_NAME = 'edulearn_pharmacy_media_v1';
+const EDU_MEDIA_DB_NAME = 'edulearn_pharmacy_media_v2';
 const EDU_MEDIA_STORE_NAME = 'assets';
 const EDU_MEDIA_REF_PROP = '__EDULEARN_MEDIA_REF_V1__';
 const EDU_MEDIA_THRESHOLD = 1024;
@@ -1426,7 +1492,7 @@ let localMediaRestorePromise = Promise.resolve({ restored: 0, missing: 0 });
 
 function getLocalStorageUsedKB() {
     try {
-        const raw = localStorage.getItem('edulearn_hospital_db_v4') || '';
+        const raw = localStorage.getItem(DB_STORAGE_KEY) || '';
         return Math.round((raw.length * 2) / 1024);
     } catch (e) {
         return 0;
@@ -1599,10 +1665,10 @@ function saveDB() {
             await writeEduMediaAssets(prepared.mediaAssets);
             if (sequence !== eduDbSaveSequence) return { ok: true, skipped: true };
             try {
-                localStorage.setItem('edulearn_hospital_db_v4', serialized);
+                localStorage.setItem(DB_STORAGE_KEY, serialized);
             } catch (quotaErr) {
-                localStorage.removeItem('edulearn_hospital_db_v4');
-                localStorage.setItem('edulearn_hospital_db_v4', serialized);
+                localStorage.removeItem(DB_STORAGE_KEY);
+                localStorage.setItem(DB_STORAGE_KEY, serialized);
             }
             const idb = await openEduMediaDatabase();
             await new Promise((resolve) => {
@@ -1624,7 +1690,19 @@ function saveDB() {
 
 localMediaRestorePromise = (async () => {
     try {
-        const rawLs = localStorage.getItem('edulearn_hospital_db_v4');
+        if (isFirstBootAfterUpgrade) {
+            try {
+                const idb = await openEduMediaDatabase();
+                await new Promise((resolve) => {
+                    const tx = idb.transaction(EDU_MEDIA_STORE_NAME, 'readwrite');
+                    tx.objectStore(EDU_MEDIA_STORE_NAME).clear();
+                    tx.oncomplete = resolve;
+                    tx.onerror = resolve;
+                });
+            } catch (e) {}
+            return { restored: 0, missing: 0 };
+        }
+        const rawLs = localStorage.getItem(DB_STORAGE_KEY);
         if (!rawLs) {
             const idb = await openEduMediaDatabase();
             const backupJson = await new Promise((resolve) => {
@@ -1644,6 +1722,47 @@ localMediaRestorePromise = (async () => {
         return { restored: 0, missing: 0, error: err };
     }
 })();
+
+async function forceSyncAndClearDeviceCache() {
+    Swal.fire({
+        title: 'กำลังล้างแคชเก่าและซิงก์ข้อมูลล่าสุด...',
+        text: 'ดึงข้อมูลทั้งหมดจาก Google Sheets (pharmacyelearn)',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+    });
+    try {
+        const keptGasUrl = getGasUrl();
+        try {
+            localStorage.removeItem(DB_STORAGE_KEY);
+            localStorage.removeItem('edulearn_hospital_db_v4');
+            localStorage.removeItem('edulearn_deleted_registry');
+            localStorage.setItem('edulearn_cache_version', GLOBAL_CACHE_VERSION);
+        } catch (e) {}
+        deletedRegistry = { Courses: [], Lessons: [], Quiz: [], Notifications: [], CertSettings: [] };
+        eduMediaLastPersisted.clear();
+        try {
+            const idb = await openEduMediaDatabase();
+            await new Promise((resolve) => {
+                const tx = idb.transaction(EDU_MEDIA_STORE_NAME, 'readwrite');
+                tx.objectStore(EDU_MEDIA_STORE_NAME).clear();
+                tx.oncomplete = resolve;
+                tx.onerror = resolve;
+            });
+        } catch (e) {}
+        db = JSON.parse(JSON.stringify(initialDatabase));
+        db.SiteThemeSettings.gasWebAppUrl = keptGasUrl;
+        ensureDefaultAdminExists();
+        await syncAllDataWithGoogleSheet(false);
+        Swal.fire({
+            icon: 'success',
+            title: 'อัปเดตข้อมูลตรงกับ Google Sheets แล้ว!',
+            text: `พบคอร์สเรียน ${db.Courses.length} วิชา, บทเรียน ${db.Lessons.length} บท และแจ้งเตือน ${db.Notifications.filter(n => n.Type !== '__SYS_CONFIG__').length} รายการ`,
+            confirmButtonColor: '#059669'
+        });
+    } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ซิงก์ไม่สำเร็จ', text: err.message });
+    }
+}
 
 function clearBrowserImageCacheAndOptimize() {
     clearBrowserCacheAndFreeMemory();
@@ -2150,7 +2269,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {}
     applyGlobalSiteTheme();
     populateRegisterDropdowns();
-    syncAllDataWithGoogleSheet(false);
+
+    // ดึงข้อมูลจาก Google Sheets ทันทีเป็นอันดับแรก เพื่อให้ทุกเครื่องแสดงข้อมูลชุดเดียวกัน
+    await syncAllDataWithGoogleSheet(false);
 
     const urlParams = new URLSearchParams(window.location.search);
     const resetEmailParam = urlParams.get('resetEmail');
@@ -2627,13 +2748,13 @@ function openForgotPasswordModal() {
                 didOpen: () => Swal.showLoading()
             });
 
-            const gasUrl = getGasUrl();
+            const endpoint = getFreshGasEndpoint();
             let emailSentOk = false;
             let errorDetail = '';
 
-            if (gasUrl && gasUrl.startsWith('http')) {
+            if (endpoint) {
                 try {
-                    const sendRes = await fetch(gasUrl, {
+                    const sendRes = await fetch(endpoint, {
                         method: 'POST',
                         body: JSON.stringify({
                             action: 'sendResetPasswordEmail',
@@ -5754,7 +5875,7 @@ async function sendCertToRegisteredEmail() {
     if (!cert) return;
     const stu = db.Users.find(u => u.UserID === cert.StudentID) || currentUser || {};
     const targetEmail = (stu.Email || currentUser?.Email || '').trim();
-    const gasUrl = getGasUrl();
+    const endpoint = getFreshGasEndpoint();
 
     if (!targetEmail || !targetEmail.includes('@')) {
         Swal.fire({
@@ -5794,9 +5915,9 @@ async function sendCertToRegisteredEmail() {
         let emailSentOk = false;
         let emailErrorMsg = '';
 
-        if (gasUrl && gasUrl.startsWith('http')) {
+        if (endpoint) {
             try {
-                const emRes = await fetch(gasUrl, {
+                const emRes = await fetch(endpoint, {
                     method: 'POST',
                     body: JSON.stringify({
                         action: 'sendCertEmail',
@@ -9081,8 +9202,10 @@ async function hardResetLocalCacheAndReloadFromSheets() {
         const keptGasUrl = getGasUrl();
 
         try {
+            localStorage.removeItem(DB_STORAGE_KEY);
             localStorage.removeItem('edulearn_hospital_db_v4');
             localStorage.removeItem('edulearn_deleted_registry');
+            localStorage.setItem('edulearn_cache_version', GLOBAL_CACHE_VERSION);
         } catch (e) {}
 
         deletedRegistry = { Courses: [], Lessons: [], Quiz: [], Notifications: [], CertSettings: [] };
@@ -9154,10 +9277,10 @@ function pushNotification(userId, message, type) {
         Message: message,
         Type: type,
         Status: 'Unread',
-        CreateDate: getNowThai(),
-        _localOnly: true
+        CreateDate: getNowThai()
     };
     db.Notifications.unshift(notif);
+    pushRecordToGoogleSheet('saveNotification', notif);
 }
 function renderNotifications() {
     if (!currentUser) return;
@@ -9366,14 +9489,14 @@ function applyRemoteGlobalSettings(remote) {
             db.SavedCertTemplates = val;
             applied = true;
         } else if (key === 'DeletedRegistry' && typeof val === 'object') {
-            ['Courses', 'Lessons', 'Quiz', 'Notifications', 'CertSettings'].forEach(t => {
-                if (Array.isArray(val[t])) {
-                    if (!deletedRegistry[t]) deletedRegistry[t] = [];
-                    val[t].forEach(id => {
-                        if (!deletedRegistry[t].includes(id)) deletedRegistry[t].push(id);
-                    });
-                }
-            });
+            // ใช้ค่า DeletedRegistry ล่าสุดจาก Cloud โดยตรง ไม่นำค่าเก่าค้างสต็อกในเครื่องมาปน
+            deletedRegistry = {
+                Courses: Array.isArray(val.Courses) ? [...val.Courses] : [],
+                Lessons: Array.isArray(val.Lessons) ? [...val.Lessons] : [],
+                Quiz: Array.isArray(val.Quiz) ? [...val.Quiz] : [],
+                Notifications: Array.isArray(val.Notifications) ? [...val.Notifications] : [],
+                CertSettings: Array.isArray(val.CertSettings) ? [...val.CertSettings] : []
+            };
             saveDeletedRegistry();
             applied = true;
         }
@@ -9475,7 +9598,7 @@ function startRealtimeSyncEngine() {
                 silentRealtimePullFromCloud();
             }
         }
-    }, 2000);
+    }, 3000);
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && !isPushingToCloud) {
@@ -9489,7 +9612,7 @@ function startRealtimeSyncEngine() {
     });
 
     window.addEventListener('storage', async (e) => {
-        if (e.key === 'edulearn_hospital_db_v4' && e.newValue) {
+        if (e.key === DB_STORAGE_KEY && e.newValue) {
             try {
                 const latest = JSON.parse(e.newValue);
                 const restoredLatest = await restoreLocalMediaReferences(latest);
@@ -9512,8 +9635,8 @@ function startRealtimeSyncEngine() {
 
 async function silentRealtimePullFromCloud() {
     await localMediaRestorePromise;
-    const url = getGasUrl();
-    if (!url || !url.startsWith('http') || isSyncingNow || isPushingToCloud) return;
+    const endpoint = getFreshGasEndpoint();
+    if (!endpoint || isSyncingNow || isPushingToCloud) return;
     if ((Date.now() - lastLocalWriteTime) < 1500) return;
     const pullStartedAt = Date.now();
     isSyncingNow = true;
@@ -9530,7 +9653,7 @@ async function silentRealtimePullFromCloud() {
             cfg: buildGlobalConfigSnapshot()
         });
 
-        const res = await fetch(url, {
+        const res = await fetch(endpoint, {
             method: 'POST',
             cache: 'no-store',
             body: JSON.stringify({ action: 'syncAllData', payload: {} })
@@ -9543,43 +9666,7 @@ async function silentRealtimePullFromCloud() {
                 return;
             }
             const remote = json.data;
-            if (Array.isArray(remote.Users) && remote.Users.length > 0) db.Users = normalizeUserRecords(remote.Users);
-            ensureDefaultAdminExists();
-            if (Array.isArray(remote.Courses)) {
-                db.Courses = remote.Courses.map(c => ({
-                    ...c,
-                    Professions: typeof c.Professions === 'string' ? c.Professions.split(',').map(s => s.trim()).filter(Boolean) : (c.Professions || ['ALL'])
-                }));
-            }
-            if (Array.isArray(remote.Lessons)) {
-                db.Lessons = remote.Lessons.map(l => ({
-                    ...l,
-                    Professions: typeof l.Professions === 'string' ? l.Professions.split(',').map(s => s.trim()).filter(Boolean) : (l.Professions || ['ALL']),
-                    StrictVideo: l.StrictVideo === true || String(l.StrictVideo).toUpperCase() === 'TRUE'
-                }));
-            }
-            if (Array.isArray(remote.Progress)) db.Progress = remote.Progress;
-            if (Array.isArray(remote.Quiz)) db.Quiz = remote.Quiz;
-            if (Array.isArray(remote.Scores)) db.Scores = remote.Scores;
-            if (Array.isArray(remote.Certificates)) db.Certificates = remote.Certificates;
-            if (Array.isArray(remote.Notifications)) {
-                const delNotifSet = new Set(deletedRegistry.Notifications || []);
-                const remoteNormalNotifs = remote.Notifications.filter(n =>
-                    n.Type !== '__SYS_CONFIG__' && n.UserID !== '__SYS_CONFIG__' && !delNotifSet.has(n.NotificationID)
-                );
-                const remoteSysNotifs = remote.Notifications.filter(n => n.Type === '__SYS_CONFIG__' || n.UserID === '__SYS_CONFIG__');
-                const localOnlyNotifs = (db.Notifications || []).filter(n =>
-                    n.Type !== '__SYS_CONFIG__' && n.UserID !== '__SYS_CONFIG__' && n._localOnly && !delNotifSet.has(n.NotificationID)
-                );
-                const mergedMap = new Map();
-                remoteNormalNotifs.forEach(n => mergedMap.set(n.NotificationID, n));
-                localOnlyNotifs.forEach(n => mergedMap.set(n.NotificationID, n));
-                db.Notifications = [...Array.from(mergedMap.values()), ...remoteSysNotifs];
-            }
-            applyRemoteGlobalSettings(remote);
-            applyCourseCoverRegistryToCourses();
-
-            applyDeletedRegistryFilter();
+            mergeRemoteDataAuthoritatively(remote);
             await saveDB();
             applyGlobalSiteTheme();
             populateRegisterDropdowns();
