@@ -251,7 +251,7 @@ color: #ffffff !important;
 
 <!-- VIEW A: LOGIN FORM -->
 <div id="authLoginView" class="space-y-4">
-<form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+<form id="loginForm" class="space-y-4">
 <div>
 <label id="lblLoginIdentity" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">ชื่อผู้ใช้ หรือ อีเมล</label>
 <input type="text" id="loginIdentity" required placeholder="เช่น admin หรือ you@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 focus:ring-2 focus:ring-emerald-600 outline-none text-sm">
@@ -268,7 +268,7 @@ color: #ffffff !important;
 </button>
 </div>
 </div>
-<button type="submit" id="btnLoginSubmit" onclick="handleLoginSubmit(event)" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-lg shadow-emerald-700/25 transition flex items-center justify-center gap-2">
+<button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-lg shadow-emerald-700/25 transition flex items-center justify-center gap-2">
 <i id="btnLoginIcon" class="fa-solid fa-right-to-bracket"></i> <span id="txtBtnLogin">เข้าสู่ระบบ</span>
 </button>
 </form>
@@ -357,9 +357,9 @@ color: #ffffff !important;
 </div>
 
 <div class="flex items-center gap-2 sm:gap-3">
-<button onclick="syncAllDataWithGoogleSheet(true)" id="gsSyncStatusBtn" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-slate-600 hover:bg-emerald-100 transition" title="คลิกเพื่อซิงก์ข้อมูลกับ Google Sheets ทันที">
+<button onclick="syncAllDataWithGoogleSheet(true)" id="gsSyncStatusBtn" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-slate-600 hover:bg-emerald-100 transition" title="คลิกเพื่อซิงก์ข้อมูลกับ Supabase ทันที">
 <i class="fa-solid fa-cloud-arrow-up"></i>
-<span id="gsSyncStatusText" class="hidden sm:inline">pharmacyelearn Ready</span>
+<span id="gsSyncStatusText" class="hidden sm:inline">Supabase Ready</span>
 </button>
 
 <div id="professionStatusBox" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-slate-700 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-slate-600">
@@ -374,7 +374,7 @@ color: #ffffff !important;
 <i id="darkModeIcon" class="fa-solid fa-moon"></i>
 </button>
 
-<button onclick="forceSyncAndClearDeviceCache()" id="btnClearCacheTop" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-amber-600 dark:text-amber-300 hover:scale-105 transition" title="ล้างแคชเก่าในเครื่องและซิงก์ข้อมูลล่าสุดจาก Google Sheets">
+<button onclick="forceSyncAndClearDeviceCache()" id="btnClearCacheTop" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-amber-600 dark:text-amber-300 hover:scale-105 transition" title="ล้างแคชเก่าในเครื่องและซิงก์ข้อมูลล่าสุด">
 <i class="fa-solid fa-broom"></i>
 </button>
 
@@ -416,10 +416,10 @@ color: #ffffff !important;
 <div class="space-y-1 mt-12 lg:mt-0" id="sidebarMenuContainer"></div>
 <div id="sidebarFooterBanner" class="mt-6 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-900 to-emerald-700 text-white text-xs space-y-1.5">
 <div class="flex items-center justify-between">
-<span id="sidebarFooterTitle" class="font-bold"><i class="fa-solid fa-envelope-circle-check text-amber-300 mr-1"></i> Email & Sheets</span>
+<span id="sidebarFooterTitle" class="font-bold"><i class="fa-solid fa-envelope-circle-check text-amber-300 mr-1"></i> Email & Supabase</span>
 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
 </div>
-<p id="sidebarFooterDesc" class="text-emerald-100 text-[11px]">เชื่อมต่อ Google Sheets (pharmacyelearn) และส่งเกียรติบัตร PDF เข้าอีเมลอัตโนมัติ</p>
+<p id="sidebarFooterDesc" class="text-emerald-100 text-[11px]">เชื่อมต่อ Supabase และส่งเกียรติบัตร PDF เข้าอีเมลอัตโนมัติ</p>
 </div>
 </aside>
 
@@ -547,9 +547,6 @@ color: #ffffff !important;
 <i class="fa-solid fa-trash-can"></i> ลบ
 </button>
 </div>
-<div class="text-[11px] text-cyan-800 dark:text-cyan-300">
-💡 <b>วิธีนำลิงก์ Canva มาวางไม่ให้ขึ้นปฏิเสธการเชื่อมต่อ:</b> ใน Canva กดปุ่ม <b>แชร์ (Share) ➔ เพิ่มเติม (More) ➔ ฝัง (Embed)</b> แล้วคัดลอกลิงก์หรือโค้ดมาวางได้เลย
-</div>
 </div>
 <div class="flex gap-1.5">
 <input type="text" id="fmLessonVideo" placeholder="ลิงก์วิดีโอ YouTube หรือ .mp4" class="flex-1 px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-900 text-xs">
@@ -588,11 +585,9 @@ color: #ffffff !important;
 </div>
 <textarea id="fmLessonExtraText" rows="2" placeholder="พิมพ์ข้อความคำอธิบายเพิ่มเติม หมายเหตุ หรือข้อควรระวังสำหรับผู้เรียน..." class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-900 text-xs"></textarea>
 </div>
-
-<!-- เพิ่มสื่อหลายรายการพร้อมจัดลำดับในบทเรียน -->
 <div class="p-3 rounded-2xl bg-indigo-50/60 dark:bg-slate-700/40 border border-indigo-200 dark:border-slate-600 space-y-2">
 <div class="flex flex-wrap justify-between items-center gap-1.5">
-<span class="font-bold text-xs text-indigo-900 dark:text-indigo-300"><i class="fa-solid fa-layer-group mr-1"></i> เพิ่มรูป / ลิงก์ / ไฟล์ / ข้อความอื่นเพิ่มเติม (มากกว่า 1 รายการ & จัดลำดับได้)</span>
+<span class="font-bold text-xs text-indigo-900 dark:text-indigo-300"><i class="fa-solid fa-layer-group mr-1"></i> เพิ่มรูป / ลิงก์ / ไฟล์ / ข้อความอื่นเพิ่มเติม</span>
 <div class="flex flex-wrap gap-1">
 <button type="button" onclick="addLessonExtraMediaItem('image')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">+ รูปภาพ</button>
 <button type="button" onclick="addLessonExtraMediaItem('link')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">+ ลิงก์/วิดีโอ</button>
@@ -644,117 +639,48 @@ color: #ffffff !important;
 </div>
 <div>
 <div class="flex justify-between items-center mb-1">
-<label class="font-semibold">คำถาม * <span class="text-[11px] font-normal text-blue-600">(ก๊อปปี้รูปแล้วกด Ctrl+V วางลงในโจทย์ได้ทันที)</span></label>
+<label class="font-semibold">คำถาม *</label>
 <button type="button" onclick="clearInputField('fmQuizQuestion')" class="text-[11px] text-rose-600 hover:underline">ล้างคำถาม</button>
 </div>
 <textarea id="fmQuizQuestion" rows="2" required onpaste="handlePasteToTarget(event, 'fmQuizImage', 'fmQuizImagePreview')" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-900"></textarea>
 </div>
 <div class="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600">
-<div class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-photo-film mr-1 text-blue-600"></i> แนบสื่อประกอบโจทย์ (รูปภาพ / คลิปวิดีโอ / ข้อความเพิ่มเติม):</div>
 <div class="flex gap-1.5">
-<input type="text" id="fmQuizImage" oninput="updateImgPreview('fmQuizImage', 'fmQuizImagePreview')" placeholder="URL รูปภาพประกอบโจทย์ (หรือกด Ctrl+V วางรูป)" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:border-slate-700 dark:bg-slate-900">
+<input type="text" id="fmQuizImage" oninput="updateImgPreview('fmQuizImage', 'fmQuizImagePreview')" placeholder="URL รูปภาพประกอบโจทย์" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:border-slate-700 dark:bg-slate-900">
 <label class="px-2.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold cursor-pointer hover:bg-emerald-100 shrink-0">
 <i class="fa-solid fa-image"></i> นำเข้ารูป
 <input type="file" accept="image/*" class="hidden" onchange="importFileToInput(this, 'fmQuizImage')">
 </label>
-<button type="button" onclick="clearInputField('fmQuizImage', 'fmQuizImagePreview')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 shrink-0" title="ลบรูปประกอบโจทย์">
-<i class="fa-solid fa-trash-can"></i>
-</button>
+<button type="button" onclick="clearInputField('fmQuizImage', 'fmQuizImagePreview')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 shrink-0"><i class="fa-solid fa-trash-can"></i></button>
 </div>
 <img id="fmQuizImagePreview" class="hidden max-h-32 rounded-xl border object-contain" alt="">
 <div class="flex gap-1.5">
 <input type="text" id="fmQuizVideo" placeholder="ลิงก์ YouTube หรือไฟล์วิดีโอ .mp4" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:border-slate-700 dark:bg-slate-900">
-<label class="px-2.5 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-semibold cursor-pointer hover:bg-red-100 shrink-0">
-<i class="fa-solid fa-video"></i> นำเข้าคลิป
-<input type="file" accept="video/*" class="hidden" onchange="importFileToInput(this, 'fmQuizVideo')">
-</label>
-<button type="button" onclick="clearInputField('fmQuizVideo')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 shrink-0" title="ลบคลิป">
-<i class="fa-solid fa-trash-can"></i>
-</button>
+<button type="button" onclick="clearInputField('fmQuizVideo')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 shrink-0"><i class="fa-solid fa-trash-can"></i></button>
 </div>
 <div class="flex gap-1.5">
-<input type="text" id="fmQuizExtraText" placeholder="ข้อความคำอธิบาย / กรณีศึกษาประกอบโจทย์เพิ่มเติม (ถ้ามี)" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:border-slate-700 dark:bg-slate-900">
-<button type="button" onclick="clearInputField('fmQuizExtraText')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 shrink-0" title="ล้างข้อความเสริม">
-<i class="fa-solid fa-trash-can"></i>
-</button>
-</div>
-
-<!-- เพิ่มสื่อหลายรายการพร้อมจัดลำดับในโจทย์ข้อสอบ -->
-<div class="pt-2 border-t border-slate-200 dark:border-slate-600 space-y-2">
-<div class="flex flex-wrap justify-between items-center gap-1.5">
-<span class="font-bold text-[11px] text-indigo-800 dark:text-indigo-300"><i class="fa-solid fa-layer-group mr-1"></i> เพิ่มรูป / ลิงก์ / ไฟล์ / ข้อความอื่นเพิ่มเติม (มากกว่า 1 รายการ & จัดลำดับได้)</span>
-<div class="flex flex-wrap gap-1">
-<button type="button" onclick="addQuizExtraMediaItem('image')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">+ รูปภาพ</button>
-<button type="button" onclick="addQuizExtraMediaItem('link')" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">+ ลิงก์/วิดีโอ</button>
-<button type="button" onclick="addQuizExtraMediaItem('file')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">+ ไฟล์</button>
-<button type="button" onclick="addQuizExtraMediaItem('text')" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-[10px] font-bold">+ ข้อความ</button>
-</div>
+<input type="text" id="fmQuizExtraText" placeholder="ข้อความคำอธิบายเพิ่มเติม (ถ้ามี)" class="flex-1 px-3 py-2 rounded-xl border text-xs dark:border-slate-700 dark:bg-slate-900">
+<button type="button" onclick="clearInputField('fmQuizExtraText')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 shrink-0"><i class="fa-solid fa-trash-can"></i></button>
 </div>
 <div id="fmQuizExtraMediaList" class="space-y-2"></div>
 </div>
-</div>
 <div id="boxChoices" class="space-y-2">
-<div class="text-xs font-bold text-slate-600 dark:text-slate-300">ตัวเลือกคำตอบ <span class="font-normal text-blue-600">(รองรับข้อความ ก๊อปปี้รูปกด Ctrl+V และเพิ่มรูป ลิงก์ ไฟล์ได้อีกในแต่ละตัวเลือก)</span>:</div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 <div class="p-2.5 rounded-xl border dark:border-slate-700 space-y-1.5">
-<div class="flex gap-1">
-<input type="text" id="fmChoiceA" onpaste="handlePasteToTarget(event, 'fmChoiceAImg', 'fmChoiceAImgPrev')" placeholder="ตัวเลือก A (หรือ Ctrl+V วางรูป)" class="flex-1 px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
-<label class="px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs cursor-pointer" title="แนบรูปตัวเลือก A"><i class="fa-solid fa-image"></i><input type="file" accept="image/*" class="hidden" onchange="importFileToInput(this, 'fmChoiceAImg')"></label>
-<button type="button" onclick="clearChoiceFields('A')" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs" title="ล้างตัวเลือก A"><i class="fa-solid fa-trash-can"></i></button>
-</div>
-<input type="hidden" id="fmChoiceAImg" oninput="updateImgPreview('fmChoiceAImg', 'fmChoiceAImgPrev')">
-<img id="fmChoiceAImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt="">
-<div class="flex flex-wrap gap-1 pt-0.5">
-<button type="button" onclick="addSingleChoiceExtraMedia('A', 'image')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">+ รูป</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('A', 'link')" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">+ ลิงก์</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('A', 'file')" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">+ ไฟล์</button>
-</div>
-<div id="fmChoiceAExtraList" class="space-y-1.5"></div>
+<input type="text" id="fmChoiceA" placeholder="ตัวเลือก A" class="w-full px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
+<input type="hidden" id="fmChoiceAImg"><img id="fmChoiceAImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt=""><div id="fmChoiceAExtraList"></div>
 </div>
 <div class="p-2.5 rounded-xl border dark:border-slate-700 space-y-1.5">
-<div class="flex gap-1">
-<input type="text" id="fmChoiceB" onpaste="handlePasteToTarget(event, 'fmChoiceBImg', 'fmChoiceBImgPrev')" placeholder="ตัวเลือก B (หรือ Ctrl+V วางรูป)" class="flex-1 px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
-<label class="px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs cursor-pointer" title="แนบรูปตัวเลือก B"><i class="fa-solid fa-image"></i><input type="file" accept="image/*" class="hidden" onchange="importFileToInput(this, 'fmChoiceBImg')"></label>
-<button type="button" onclick="clearChoiceFields('B')" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs" title="ล้างตัวเลือก B"><i class="fa-solid fa-trash-can"></i></button>
-</div>
-<input type="hidden" id="fmChoiceBImg" oninput="updateImgPreview('fmChoiceBImg', 'fmChoiceBImgPrev')">
-<img id="fmChoiceBImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt="">
-<div class="flex flex-wrap gap-1 pt-0.5">
-<button type="button" onclick="addSingleChoiceExtraMedia('B', 'image')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">+ รูป</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('B', 'link')" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">+ ลิงก์</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('B', 'file')" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">+ ไฟล์</button>
-</div>
-<div id="fmChoiceBExtraList" class="space-y-1.5"></div>
+<input type="text" id="fmChoiceB" placeholder="ตัวเลือก B" class="w-full px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
+<input type="hidden" id="fmChoiceBImg"><img id="fmChoiceBImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt=""><div id="fmChoiceBExtraList"></div>
 </div>
 <div class="p-2.5 rounded-xl border dark:border-slate-700 space-y-1.5">
-<div class="flex gap-1">
-<input type="text" id="fmChoiceC" onpaste="handlePasteToTarget(event, 'fmChoiceCImg', 'fmChoiceCImgPrev')" placeholder="ตัวเลือก C (หรือ Ctrl+V วางรูป)" class="flex-1 px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
-<label class="px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs cursor-pointer" title="แนบรูปตัวเลือก C"><i class="fa-solid fa-image"></i><input type="file" accept="image/*" class="hidden" onchange="importFileToInput(this, 'fmChoiceCImg')"></label>
-<button type="button" onclick="clearChoiceFields('C')" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs" title="ล้างตัวเลือก C"><i class="fa-solid fa-trash-can"></i></button>
-</div>
-<input type="hidden" id="fmChoiceCImg" oninput="updateImgPreview('fmChoiceCImg', 'fmChoiceCImgPrev')">
-<img id="fmChoiceCImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt="">
-<div class="flex flex-wrap gap-1 pt-0.5">
-<button type="button" onclick="addSingleChoiceExtraMedia('C', 'image')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">+ รูป</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('C', 'link')" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">+ ลิงก์</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('C', 'file')" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">+ ไฟล์</button>
-</div>
-<div id="fmChoiceCExtraList" class="space-y-1.5"></div>
+<input type="text" id="fmChoiceC" placeholder="ตัวเลือก C" class="w-full px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
+<input type="hidden" id="fmChoiceCImg"><img id="fmChoiceCImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt=""><div id="fmChoiceCExtraList"></div>
 </div>
 <div class="p-2.5 rounded-xl border dark:border-slate-700 space-y-1.5">
-<div class="flex gap-1">
-<input type="text" id="fmChoiceD" onpaste="handlePasteToTarget(event, 'fmChoiceDImg', 'fmChoiceDImgPrev')" placeholder="ตัวเลือก D (หรือ Ctrl+V วางรูป)" class="flex-1 px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
-<label class="px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs cursor-pointer" title="แนบรูปตัวเลือก D"><i class="fa-solid fa-image"></i><input type="file" accept="image/*" class="hidden" onchange="importFileToInput(this, 'fmChoiceDImg')"></label>
-<button type="button" onclick="clearChoiceFields('D')" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs" title="ล้างตัวเลือก D"><i class="fa-solid fa-trash-can"></i></button>
-</div>
-<input type="hidden" id="fmChoiceDImg" oninput="updateImgPreview('fmChoiceDImg', 'fmChoiceDImgPrev')">
-<img id="fmChoiceDImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt="">
-<div class="flex flex-wrap gap-1 pt-0.5">
-<button type="button" onclick="addSingleChoiceExtraMedia('D', 'image')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">+ รูป</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('D', 'link')" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">+ ลิงก์</button>
-<button type="button" onclick="addSingleChoiceExtraMedia('D', 'file')" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">+ ไฟล์</button>
-</div>
-<div id="fmChoiceDExtraList" class="space-y-1.5"></div>
+<input type="text" id="fmChoiceD" placeholder="ตัวเลือก D" class="w-full px-2.5 py-1.5 rounded-lg border dark:border-slate-700 dark:bg-slate-900 text-xs">
+<input type="hidden" id="fmChoiceDImg"><img id="fmChoiceDImgPrev" class="hidden max-h-20 rounded-lg border object-contain" alt=""><div id="fmChoiceDExtraList"></div>
 </div>
 </div>
 </div>
@@ -815,13 +741,242 @@ color: #ffffff !important;
 </div>
 </div>
 
+<!-- ====== supabase-adapter.js (ดักจับคำสั่งทั้งหมดส่งเข้า Supabase) ====== -->
+<script>
+/*
+ * supabase-adapter.js
+ * ดักจับคำสั่งบันทึก/ดึงข้อมูลทั้งหมด และส่งตรงไปที่ Supabase 100% (ยกเลิก Google Sheets)
+ */
+(function () {
+  'use strict';
+
+  // ====== ตั้งค่า Supabase ของคุณ ======
+  const SUPABASE_URL = 'https://cdpehxzwmuyirfbgczgz.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkcGVoeHp3bXV5aXJmYmdjemd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjkyNTMsImV4cCI6MjExMzEwNTI1M30.fHCbdjbBv0UxWjMnwCBySvbpeEafO-c4CSRjTyNKLuM';
+  // ====================================
+
+  const EMAIL_FUNCTION = 'send-email';
+  const origFetch = window.fetch.bind(window);
+
+  const ENTITIES = {
+    Users:         { table: 'users',         pk: 'UserID' },
+    Courses:       { table: 'courses',       pk: 'CourseID' },
+    Lessons:       { table: 'lessons',       pk: 'LessonID' },
+    Progress:      { table: 'progress',      pk: 'ProgressID' },
+    Quiz:          { table: 'quiz',          pk: 'QuizID' },
+    Scores:        { table: 'scores',        pk: 'ScoreID' },
+    Certificates:  { table: 'certificates',  pk: 'CertificateID' },
+    Notifications: { table: 'notifications', pk: 'NotificationID' }
+  };
+
+  const SAVE_ACTIONS = {
+    saveUser: 'Users', saveCourse: 'Courses', saveLesson: 'Lessons',
+    saveProgress: 'Progress', saveQuiz: 'Quiz', saveScore: 'Scores',
+    saveCertificate: 'Certificates', saveNotification: 'Notifications'
+  };
+
+  const DELETE_TABLES = {
+    Users: 'users', Courses: 'courses', Lessons: 'lessons', Progress: 'progress',
+    Quiz: 'quiz', Scores: 'scores', Certificates: 'certificates',
+    Notifications: 'notifications', CertSettings: 'cert_settings',
+    SystemSettings: 'system_settings'
+  };
+
+  function buildHeaders(extra) {
+    const h = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
+    if (SUPABASE_KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + SUPABASE_KEY;
+    return Object.assign(h, extra || {});
+  }
+
+  async function request(path, init) {
+    const opts = Object.assign({ cache: 'no-store' }, init || {});
+    opts.headers = buildHeaders(init && init.headers);
+    const res = await origFetch(SUPABASE_URL + path, opts);
+    if (!res.ok) {
+      let msg = '';
+      try { const j = await res.clone().json(); msg = j.message || j.error || ''; } catch (e) {}
+      throw new Error(`Supabase ${res.status}: ${msg || res.statusText}`);
+    }
+    return res;
+  }
+
+  async function upsert(table, rows) {
+    const size = 50;
+    for (let i = 0; i < rows.length; i += size) {
+      await request(`/rest/v1/${table}?on_conflict=id`, {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(rows.slice(i, i + size))
+      });
+    }
+  }
+
+  async function removeById(table, id) {
+    await request(`/rest/v1/${table}?id=eq.${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' }
+    });
+  }
+
+  async function rpc(name, args) {
+    const res = await request(`/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      body: JSON.stringify(args || {})
+    });
+    return res.json();
+  }
+
+  async function fetchAll(table, columns, orderBy) {
+    const out = [];
+    const size = 1000;
+    for (let from = 0; ; from += size) {
+      const res = await request(
+        `/rest/v1/${table}?select=${columns}&order=${orderBy}`,
+        { headers: { Range: `${from}-${from + size - 1}`, 'Range-Unit': 'items' } }
+      );
+      const rows = await res.json();
+      out.push(...rows);
+      if (rows.length < size) break;
+    }
+    return out;
+  }
+
+  const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
+
+  let lastFingerprint = null;
+  let cachedData = null;
+
+  async function pullAll() {
+    let fp = null;
+    try { fp = await rpc('sync_fingerprint'); } catch (e) { fp = null; }
+    if (fp && cachedData && fp === lastFingerprint) return clone(cachedData);
+
+    const entityNames = Object.keys(ENTITIES);
+    const [entityRows, settingRows, certRows, deptRows, profRows] = await Promise.all([
+      Promise.all(entityNames.map(n => fetchAll(ENTITIES[n].table, 'id,data', 'id.asc'))),
+      fetchAll('system_settings', 'id,data', 'id.asc'),
+      fetchAll('cert_settings', 'id,data', 'id.asc'),
+      fetchAll('hospital_departments', 'name,sort_order', 'sort_order.asc,name.asc'),
+      fetchAll('professions', 'name,sort_order', 'sort_order.asc,name.asc')
+    ]);
+
+    const data = {};
+    entityNames.forEach((n, i) => {
+      const pk = ENTITIES[n].pk;
+      data[n] = entityRows[i].map(r => Object.assign({}, r.data, { [pk]: r.id }));
+    });
+    data.SystemSettings = {};
+    settingRows.forEach(r => { data.SystemSettings[r.id] = r.data; });
+    data.CertSettings = {};
+    certRows.forEach(r => { data.CertSettings[r.id] = r.data; });
+    data.HospitalDepartments = deptRows.map(r => r.name);
+    data.Professions = profRows.map(r => r.name);
+
+    cachedData = data;
+    lastFingerprint = fp;
+    return clone(data);
+  }
+
+  async function callEmailFunction(body) {
+    const res = await origFetch(`${SUPABASE_URL}/functions/v1/${EMAIL_FUNCTION}`, {
+      method: 'POST',
+      headers: buildHeaders(),
+      body: JSON.stringify(body)
+    });
+    let json = null;
+    try { json = await res.json(); } catch (e) {}
+    if (!res.ok || !json) {
+      return { status: 'error', message: (json && json.message) || `Edge Function ตอบกลับ ${res.status}` };
+    }
+    return json;
+  }
+
+  async function handle(action, payload) {
+    if (SAVE_ACTIONS[action]) {
+      const ent = ENTITIES[SAVE_ACTIONS[action]];
+      if (!payload || payload[ent.pk] === undefined || payload[ent.pk] === null || payload[ent.pk] === '') {
+        return { status: 'error', message: `ไม่พบ ${ent.pk}` };
+      }
+      await upsert(ent.table, [{ id: String(payload[ent.pk]), data: payload }]);
+      return { status: 'success' };
+    }
+
+    switch (action) {
+      case 'syncAllData': {
+        const tid = (typeof TARGET_SPREADSHEET_ID !== 'undefined') ? TARGET_SPREADSHEET_ID : '';
+        return { status: 'success', data: await pullAll(), spreadsheetId: tid, spreadsheetName: 'Supabase Cloud' };
+      }
+      case 'deleteRecord': {
+        const table = DELETE_TABLES[payload && payload.sheetName];
+        if (!table || payload.id === undefined) return { status: 'error', message: 'deleteRecord: ข้อมูลไม่ครบ' };
+        await removeById(table, payload.id);
+        return { status: 'success' };
+      }
+      case 'saveSystemSettings': {
+        const rows = Object.keys(payload || {})
+          .filter(k => payload[k] !== undefined && payload[k] !== null)
+          .map(k => ({ id: k, data: payload[k] }));
+        await upsert('system_settings', rows);
+        return { status: 'success' };
+      }
+      case 'saveCertSettings': {
+        const rows = Object.keys(payload || {})
+          .filter(k => payload[k] !== undefined && payload[k] !== null)
+          .map(k => ({ id: k, data: payload[k] }));
+        await upsert('cert_settings', rows);
+        return { status: 'success' };
+      }
+      case 'replaceDeptProfSheets': {
+        await rpc('replace_dept_prof', {
+          depts: (payload && payload.HospitalDepartments) || [],
+          profs: (payload && payload.Professions) || []
+        });
+        return { status: 'success' };
+      }
+      case 'sendResetPasswordEmail':
+        return callEmailFunction({
+          type: 'reset',
+          email: payload.email,
+          fullName: payload.fullName,
+          resetCode: payload.resetCode,
+          appUrl: payload.appUrl
+        });
+      case 'sendCertEmail':
+        return callEmailFunction(Object.assign({ type: 'cert' }, payload));
+      default:
+        return { status: 'error', message: 'ไม่รู้จัก action: ' + action };
+    }
+  }
+
+  const jsonResponse = (obj) => new Response(JSON.stringify(obj), {
+    status: 200, headers: { 'Content-Type': 'application/json' }
+  });
+
+// ดักจับทุกคำสั่งที่เคยยิงไป Google Apps Script และส่งเข้า Supabase แทนทันที
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (/script\.google\.com|supabase-virtual-api/i.test(url) && init && typeof init.body === 'string') {
+      let parsed = null;
+      try { parsed = JSON.parse(init.body); } catch (e) {}
+      if (parsed && parsed.action) {
+        return handle(parsed.action, parsed.payload || {})
+          .then(jsonResponse)
+          .catch(err => jsonResponse({ status: 'error', message: err.message || String(err) }));
+      }
+    }
+    return origFetch(input, init);
+  };
+
+  console.info('[supabase-adapter] พร้อมใช้งาน →', SUPABASE_URL);
+})();
+</script>
+
 <script>
 /**
-•	============================================================================
-•	E-LEARNING PHARMACY - FULL ENTERPRISE SPA CONTROLLER + GOOGLE SHEETS SYNC
-•	เชื่อมต่อกับ Google Sheet: pharmacyelearn (1VNOesayYl-mVbEgPurtE2luadyiQDPJAPjIQl3PEDUo)
-•	============================================================================
-*/
+ * ============================================================================
+ * E-LEARNING PHARMACY - FULL ENTERPRISE SPA CONTROLLER
+ * ============================================================================
+ */
 const GLOBAL_CACHE_VERSION = "pharmacyelearn_sync_2026_12_02_v4";
 const DB_STORAGE_KEY = "edulearn_hospital_db_v5";
 const TARGET_SPREADSHEET_ID = "1VNOesayYl-mVbEgPurtE2luadyiQDPJAPjIQl3PEDUo";
@@ -915,8 +1070,8 @@ appTextColor: "#1e293b",
 primaryActionColor: "#16a34a",
 sidebarFromColor: "#15803d",
 sidebarToColor: "#65a30d",
-sidebarFooterTitle: "Email & Sheets",
-sidebarFooterDesc: "เชื่อมต่อ Google Sheets (pharmacyelearn) และส่งเกียรติบัตร PDF เข้าอีเมลอัตโนมัติ",
+sidebarFooterTitle: "Email & Supabase",
+sidebarFooterDesc: "เชื่อมต่อฐานข้อมูล Supabase Cloud และส่งเกียรติบัตร PDF เข้าอีเมลผ่าน Brevo API อัตโนมัติ",
 menuLabels: {
 dashboard: "แดชบอร์ด & สถิติ",
 classroom: "ห้องเรียนออนไลน์ (Learn)",
@@ -926,7 +1081,7 @@ manageLessons: "จัดการคอร์ส & บทเรียน",
 adminRegConfig: "จัดการแผนก & วิชาชีพ",
 manageUsers: "จัดการผู้ใช้ & สิทธิ์ (Admin)",
 adminPermissions: "กำหนดสิทธิ์การแก้ไข/เพิ่มลด",
-adminThemeSettings: "ปรับแต่งเว็บแอป / สี / โลโก้ / Sheets",
+adminThemeSettings: "ปรับแต่งเว็บแอป / สี / โลโก้ / Supabase",
 adminDB: "🗄️ ฐานข้อมูลเบื้องหลัง (Admin)",
 systemArchitecture: "โครงสร้างระบบ (Admin Only)"
 },
@@ -962,7 +1117,7 @@ manageUsersSubtitle: "Admin สามารถแก้ไขชื่อ-นา
 permissionsTitle: "กำหนดสิทธิ์การแก้ไข/เพิ่มลดข้อมูลในระบบ",
 permissionsSubtitle: "Admin สามารถกำหนดสิทธิ์พื้นฐานตามกลุ่มตำแหน่ง (Role) หรือกำหนดสิทธิ์พิเศษเจาะจงรายบุคคลได้",
 adminDbTitle: "🗄️ ฐานข้อมูลเบื้องหลัง (Admin DB Viewer)",
-adminDbSubtitle: "แสดง แก้ไข และลบข้อมูลทุกตารางในระบบแบบเรียลไทม์ (เชื่อมต่อกับ Google Sheets: pharmacyelearn)",
+adminDbSubtitle: "แสดง แก้ไข และลบข้อมูลทุกตารางในระบบแบบเรียลไทม์ (เชื่อมต่อกับ Supabase Cloud)",
 gasWebAppUrl: DEFAULT_GAS_WEB_APP_URL
 },
 ClassroomLayoutConfig: {
@@ -1298,7 +1453,7 @@ const endpoint = getFreshGasEndpoint();
 if (!endpoint) return null;
 markLocalWrite();
 isPushingToCloud = true;
-updateSyncStatusUI('กำลังบันทึก Google Sheets...', 'amber');
+updateSyncStatusUI('กำลังบันทึก Supabase...', 'amber');
 try {
 const cleanPayload = (payloadObj && typeof payloadObj === 'object') ? { ...payloadObj } : payloadObj;
 if (cleanPayload && '_localOnly' in cleanPayload) delete cleanPayload._localOnly;
@@ -1310,7 +1465,7 @@ body: JSON.stringify({ action: actionName, payload: cleanPayload })
 });
 const data = await res.json();
 markLocalWrite();
-updateSyncStatusUI(`ซิงก์: ${TARGET_SPREADSHEET_NAME}`, 'emerald');
+updateSyncStatusUI('ซิงก์: Supabase Cloud', 'emerald');
 return data;
 } catch (err) {
 updateSyncStatusUI('ออฟไลน์ (บันทึกในเครื่อง)', 'slate');
@@ -1325,7 +1480,7 @@ const hasDeptSheet = Array.isArray(remote.HospitalDepartments) && remote.Hospita
 const hasProfSheet = Array.isArray(remote.Professions) && remote.Professions.length > 0;
 const hasRemoteDeptProf = Array.isArray(remote.Notifications) &&
 remote.Notifications.some(n => n.NotificationID === 'SYS_CFG_DEPT_PROF' && String(n.Message || '').startsWith('__SYS_CHUNK__:DeptProfBundle:'));
-if ((!hasDeptSheet || !hasProfSheet || !hasRemoteDeptProf) && getGasUrl().startsWith('http')) {
+if ((!hasDeptSheet || !hasProfSheet) && getGasUrl().startsWith('http')) {
 await syncGlobalSettingsToCloud();
 }
 }
@@ -1478,14 +1633,14 @@ renderSidebarMenu();
 renderNotifications();
 switchView(currentView);
 }
-const sheetDisplay = json.spreadsheetName || TARGET_SPREADSHEET_NAME;
+const sheetDisplay = json.spreadsheetName || 'Supabase Cloud';
 updateSyncStatusUI(`ซิงก์: ${sheetDisplay}`, 'emerald');
 if (showToast) {
-showNonBlockingToast(`ดึงข้อมูลล่าสุดจากชีต "${sheetDisplay}" สำเร็จ`, 'success');
+showNonBlockingToast(`ดึงข้อมูลล่าสุดจาก "${sheetDisplay}" สำเร็จ`, 'success');
 }
 }
 } catch (err) {
-updateSyncStatusUI(`${TARGET_SPREADSHEET_NAME} Ready`, 'emerald');
+updateSyncStatusUI('Supabase Ready', 'emerald');
 }
 }
 
@@ -1767,7 +1922,7 @@ return { restored: 0, missing: 0, error: err };
 async function forceSyncAndClearDeviceCache() {
 Swal.fire({
 title: 'กำลังล้างแคชเก่าและซิงก์ข้อมูลล่าสุด...',
-text: 'ดึงข้อมูลทั้งหมดจาก Google Sheets (pharmacyelearn)',
+text: 'ดึงข้อมูลทั้งหมดจาก Supabase Cloud',
 allowOutsideClick: false,
 didOpen: () => Swal.showLoading()
 });
@@ -1796,7 +1951,7 @@ ensureDefaultAdminExists();
 await syncAllDataWithGoogleSheet(false);
 Swal.fire({
 icon: 'success',
-title: 'อัปเดตข้อมูลตรงกับ Google Sheets แล้ว!',
+title: 'อัปเดตข้อมูลตรงกับ Supabase แล้ว!',
 text: `พบคอร์สเรียน ${db.Courses.length} วิชา, บทเรียน ${db.Lessons.length} บท และแจ้งเตือน ${db.Notifications.filter(n => n.Type !== '__SYS_CONFIG__').length} รายการ`,
 confirmButtonColor: '#059669'
 });
@@ -2396,11 +2551,11 @@ setText('txtNoAccountPrompt', t.txtNoAccountPrompt || 'ยังไม่มี�
 setText('txtRegisterLinkLabel', t.txtRegisterLinkLabel || 'ลงทะเบียนสมาชิกใหม่');
 setText('navBrandTitle', t.navBrandTitle);
 setText('navBrandSub', t.navBrandSub);
-setText('sidebarFooterDesc', t.sidebarFooterDesc || 'เชื่อมต่อ Google Sheets (pharmacyelearn) และส่งเกียรติบัตร PDF เข้าอีเมลอัตโนมัติ');
+setText('sidebarFooterDesc', t.sidebarFooterDesc || 'เชื่อมต่อฐานข้อมูล Supabase Cloud และส่งเกียรติบัตร PDF เข้าอีเมลผ่าน Brevo API อัตโนมัติ');
 
 const sbFooterTitle = document.getElementById('sidebarFooterTitle');
 if (sbFooterTitle) {
-sbFooterTitle.innerHTML = `<i class="fa-solid fa-envelope-circle-check text-sky-300 mr-1"></i> ${sanitizeHTML(t.sidebarFooterTitle || 'Email & Sheets')}`;
+sbFooterTitle.innerHTML = `<i class="fa-solid fa-envelope-circle-check text-sky-300 mr-1"></i> ${sanitizeHTML(t.sidebarFooterTitle || 'Email & Supabase')}`;
 }
 
 const accentColor = t.authBtnColor || '#15803d';
@@ -2659,7 +2814,7 @@ pushRecordToGoogleSheet('saveUser', newUser);
 Swal.fire({
 icon: 'success',
 title: 'ลงทะเบียนสำเร็จ!',
-text: `ยินดีต้อนรับคุณ ${name} (${prof}) บันทึกลง Google Sheets เรียบร้อย สามารถเข้าสู่ระบบได้ทันที`,
+text: `ยินดีต้อนรับคุณ ${name} (${prof}) บันทึกข้อมูลลง Supabase เรียบร้อย สามารถเข้าสู่ระบบได้ทันที`,
 confirmButtonColor: '#059669'
 }).then(() => {
 document.getElementById('loginIdentity').value = email;
@@ -2812,13 +2967,13 @@ const sendJson = await sendRes.json();
 if (sendJson && sendJson.status === 'success') {
 emailSentOk = true;
 } else {
-errorDetail = sendJson?.message || 'Apps Script ไม่สามารถส่งอีเมลได้';
+errorDetail = sendJson?.message || 'Supabase Edge Function (send-email) ไม่สามารถส่งอีเมลได้';
 }
 } catch (err) {
 errorDetail = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ส่งอีเมลได้: ' + err.message;
 }
 } else {
-errorDetail = 'ยังไม่ได้ตั้งค่า Google Apps Script Web App URL';
+errorDetail = 'ยังไม่ได้เชื่อมต่อระบบส่งอีเมล (Supabase Edge Function)';
 }
 
 if (!emailSentOk) {
@@ -2830,7 +2985,7 @@ html: `
 <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
 <b>สาเหตุ:</b> ${sanitizeHTML(errorDetail)}
 </div>
-<p class="text-slate-500">💡 คุณสามารถกดแท็บ <b>"ตอบคำถามความปลอดภัย"</b> เพื่อดูรหัสผ่านได้ทันที หรือแจ้งผู้ดูแลระบบ (Admin) ตรวจสอบสิทธิ์การส่งอีเมลใน Google Apps Script ครับ</p>
+<p class="text-slate-500">💡 คุณสามารถกดแท็บ <b>"ตอบคำถามความปลอดภัย"</b> เพื่อดูรหัสผ่านได้ทันที หรือแจ้งผู้ดูแลระบบ (Admin) ตรวจสอบการตั้งค่า <code>BREVO_API_KEY</code> และ <code>FROM_EMAIL</code> ใน Supabase Edge Functions &gt; Secrets ครับ</p>
 </div>
 `,
 confirmButtonText: 'รับทราบ',
@@ -6132,13 +6287,13 @@ const emJson = await emRes.json();
 if (emJson && emJson.status === 'success') {
 emailSentOk = true;
 } else {
-emailErrorMsg = emJson?.message || 'ไม่สามารถส่งอีเมลได้';
+emailErrorMsg = emJson?.message || 'ไม่สามารถส่งอีเมลผ่าน Supabase Edge Function ได้';
 }
 } catch (emErr) {
 emailErrorMsg = emErr.message;
 }
 } else {
-emailErrorMsg = 'ยังไม่ได้ตั้งค่า Google Apps Script Web App URL';
+emailErrorMsg = 'ยังไม่ได้เชื่อมต่อระบบส่งอีเมล (Supabase Edge Function)';
 }
 
 Swal.fire({
@@ -8668,8 +8823,8 @@ const menuConfigRows = [
 container.innerHTML = `
 <div class="flex flex-wrap justify-between items-center gap-3">
 <div>
-<h2 class="text-2xl font-bold text-blue-900 dark:text-white"><i class="fa-solid fa-palette mr-2 text-blue-600"></i>ปรับแต่งเว็บแอปทุกหน้า / แท็บเมนู / สี / ไอคอน / Sheets</h2>
-<p class="text-xs text-slate-500">Admin สามารถแก้ไขสี ข้อความ แท็บเมนู สีปุ่ม พื้นหลัง รูปภาพ โลโก้ และไอคอนต่างๆ ในเว็บแอปทุกหน้า พร้อมซิงก์ทุกเครื่องทันที</p>
+<h2 class="text-2xl font-bold text-blue-900 dark:text-white"><i class="fa-solid fa-palette mr-2 text-blue-600"></i>ปรับแต่งเว็บแอปทุกหน้า / แท็บเมนู / สี / ไอคอน / Supabase</h2>
+<p class="text-xs text-slate-500">Admin สามารถแก้ไขสี ข้อความ แท็บเมนู สีปุ่ม พื้นหลัง รูปภาพ โลโก้ และไอคอนต่างๆ ในเว็บแอปทุกหน้า พร้อมซิงก์ทุกเครื่องผ่าน Supabase ทันที</p>
 </div>
 <div class="flex flex-wrap gap-2">
 <button onclick="clearBrowserImageCacheAndOptimize()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow" title="แยกไฟล์รูปภาพ วิดีโอ และ PDF ไปเก็บใน IndexedDB โดยไม่ลบข้อมูลการเรียน">
@@ -8867,20 +9022,22 @@ ${iconOptions.map(ic => `<option value="${ic.val}" ${mIcons[m.id] === ic.val ? '
 </div>
 </div>
 
-<!-- 3. เชื่อมต่อ Google Sheets -->
+<!-- 3. เชื่อมต่อ Supabase Cloud -->
 <div class="md:col-span-2 custom-card bg-white dark:bg-slate-800 p-6 shadow-sm border border-emerald-200 dark:border-slate-700 space-y-3">
 <div class="flex flex-wrap justify-between items-center gap-2">
-<h3 class="font-bold text-sm text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-table mr-1.5 text-lg"></i> 3. เชื่อมต่อฐานข้อมูล Google Sheets: <span class="underline">pharmacyelearn</span></h3>
+<h3 class="font-bold text-sm text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-database mr-1.5 text-lg"></i> 3. การเชื่อมต่อฐานข้อมูลจริง: <span class="underline">Supabase Cloud</span></h3>
 <button type="button" onclick="syncAllDataWithGoogleSheet(true)" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">
-<i class="fa-solid fa-arrows-rotate mr-1"></i> ทดสอบซิงก์ข้อมูลตอนนี้
+<i class="fa-solid fa-arrows-rotate mr-1"></i> ทดสอบซิงก์ข้อมูล Supabase ตอนนี้
 </button>
 </div>
-<div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-slate-900/50 border border-emerald-200 text-[11px] text-emerald-900 dark:text-emerald-300">
-🎯 <b>ไฟล์เป้าหมาย:</b> <code>pharmacyelearn</code> (ID: <code>1VNOesayYl-mVbEgPurtE2luadyiQDPJAPjIQl3PEDUo</code>)
+<div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-slate-900/50 border border-emerald-200 text-[11px] text-emerald-900 dark:text-emerald-300 space-y-1">
+<div>🚀 <b>ฐานข้อมูลหลัก:</b> <code>Supabase Cloud</code> (<code>https://cdpehxzwmuyirfbgczgz.supabase.co</code>)</div>
+<div>📧 <b>ระบบส่งอีเมล OTP & เกียรติบัตร PDF:</b> <code>Supabase Edge Function (send-email)</code> ผ่าน Brevo API</div>
+<div class="text-emerald-700 dark:text-emerald-400">* ระบบนี้ดักจับคำสั่งผ่าน <code>supabase-adapter.js</code> และบันทึกลง Supabase 100% โดยไม่ใช้ Google Sheets แล้ว</div>
 </div>
 <div>
-<label class="font-semibold block mb-1">Google Apps Script Web App URL *</label>
-<input id="thGasUrl" type="text" value="${sanitizeHTML(t.gasWebAppUrl || DEFAULT_GAS_WEB_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border dark:bg-slate-900 font-mono">
+<label class="font-semibold block mb-1 text-slate-500">Endpoint อ้างอิงภายใน (ถูกดักจับส่งเข้า Supabase อัตโนมัติ)</label>
+<input id="thGasUrl" type="text" value="${sanitizeHTML(t.gasWebAppUrl || DEFAULT_GAS_WEB_APP_URL)}" readonly class="w-full px-3 py-2 rounded-xl border bg-slate-100 dark:bg-slate-900/60 text-slate-500 font-mono">
 </div>
 </div>
 </div>
@@ -9041,17 +9198,17 @@ container.innerHTML = `
 <div class="flex flex-wrap justify-between items-center gap-3">
 <div>
 <h2 class="text-2xl font-bold text-blue-900 dark:text-white">🗄️ ฐานข้อมูลเบื้องหลัง (Admin DB Viewer)</h2>
-<p class="text-xs text-slate-500">แสดง แก้ไข และลบข้อมูลทุกตารางในระบบแบบเรียลไทม์ (เชื่อมต่อกับ Google Sheets: pharmacyelearn)</p>
+<p class="text-xs text-slate-500">แสดง แก้ไข และลบข้อมูลทุกตารางในระบบแบบเรียลไทม์ (เชื่อมต่อกับฐานข้อมูล Supabase Cloud)</p>
 </div>
 <div class="flex flex-wrap gap-2">
-<button onclick="hardResetLocalCacheAndReloadFromSheets()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow" title="ล้างข้อมูลแคชเก่าที่ค้างอยู่ในเบราว์เซอร์ทั้งหมด แล้วดึงข้อมูลใหม่ล่าสุดจาก Google Sheets">
-<i class="fa-solid fa-broom mr-1"></i> ล้างข้อมูลในเครื่องและโหลดใหม่จาก Google Sheets
+<button onclick="hardResetLocalCacheAndReloadFromSheets()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow" title="ล้างข้อมูลแคชเก่าที่ค้างอยู่ในเบราว์เซอร์ทั้งหมด แล้วดึงข้อมูลใหม่ล่าสุดจาก Supabase">
+<i class="fa-solid fa-broom mr-1"></i> ล้างข้อมูลในเครื่องและโหลดใหม่จาก Supabase
 </button>
 <button onclick="clearAdminDbTableAll('${adminDbTable}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
 <i class="fa-solid fa-trash-can mr-1"></i> ลบทั้งหมด / เคลียร์ตาราง ${sanitizeHTML(adminDbTable)}
 </button>
 <button onclick="syncAllDataWithGoogleSheet(true)" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow">
-<i class="fa-solid fa-cloud-arrow-down mr-1"></i> ดึงข้อมูลล่าสุดจาก Google Sheets
+<i class="fa-solid fa-cloud-arrow-down mr-1"></i> ดึงข้อมูลล่าสุดจาก Supabase
 </button>
 </div>
 </div>
@@ -9449,7 +9606,7 @@ const res = await Swal.fire({
 title: `ยืนยันการลบข้อมูลทั้งหมดในตาราง ${tableName}?`,
 html: `<div class="text-xs text-slate-600 space-y-1.5">
 <p>คุณกำลังจะลบข้อมูลจำนวน <strong class="text-rose-600">${deletableRows.length} รายการ</strong> ออกจากตาราง <strong>${sanitizeHTML(tableName)}</strong></p>
-<p class="text-blue-700 font-semibold">ระบบจะลบข้อมูลใน Google Sheets ให้โดยอัตโนมัติ (ไม่ต้องเข้าไปลบใน Google Sheet เอง)</p>
+<p class="text-blue-700 font-semibold">ระบบจะลบข้อมูลในฐานข้อมูล Supabase Cloud ให้โดยอัตโนมัติ</p>
 ${isUsersTable ? '<p class="text-[11px] text-amber-700">* บัญชี Admin หลักที่กำลังใช้งานจะไม่ถูกลบ</p>' : ''}
 </div>`,
 icon: 'warning',
@@ -9490,7 +9647,7 @@ syncGlobalSettingsToCloud();
 
 saveDB();
 renderAdminDBView(document.getElementById('mainViewContent'));
-showNonBlockingToast(`ลบข้อมูลทั้งหมดใน ${tableName} (${deletableRows.length} รายการ) เรียบร้อย กำลังซิงก์ Google Sheets...`, 'success');
+showNonBlockingToast(`ลบข้อมูลทั้งหมดใน ${tableName} (${deletableRows.length} รายการ) เรียบร้อย กำลังซิงก์ Supabase...`, 'success');
 
 if (meta) {
 const tasks = deletableRows
@@ -9511,11 +9668,11 @@ async function hardResetLocalCacheAndReloadFromSheets() {
 if (!hasPermission('viewDB')) return;
 
 const confirmRes = await Swal.fire({
-title: 'ล้างข้อมูลในเครื่องและโหลดใหม่จาก Google Sheets?',
+title: 'ล้างข้อมูลในเครื่องและโหลดใหม่จาก Supabase?',
 html: `<div class="text-left text-xs text-slate-600 space-y-2">
-<p>ระบบจะล้างข้อมูลแคชที่ค้างอยู่ในเบราว์เซอร์เครื่องนี้ทั้งหมด (<code>localStorage</code> และ <code>IndexedDB</code>) แล้วดึงข้อมูลชุดปัจจุบันจาก Google Sheets (<code>${TARGET_SPREADSHEET_NAME}</code>) มาแสดงใหม่ทันที</p>
+<p>ระบบจะล้างข้อมูลแคชที่ค้างอยู่ในเบราว์เซอร์เครื่องนี้ทั้งหมด (<code>localStorage</code> และ <code>IndexedDB</code>) แล้วดึงข้อมูลชุดปัจจุบันจาก <b>Supabase Cloud</b> มาแสดงใหม่ทันที</p>
 <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-<i class="fa-solid fa-circle-info mr-1"></i> ข้อมูลจริงใน Google Sheets ของคุณจะไม่ถูกลบ และบัญชีที่กำลังเข้าสู่ระบบอยู่จะยังคงใช้งานต่อได้ทันที
+<i class="fa-solid fa-circle-info mr-1"></i> ข้อมูลจริงใน Supabase ของคุณจะไม่ถูกลบ และบัญชีที่กำลังเข้าสู่ระบบอยู่จะยังคงใช้งานต่อได้ทันที
 </div>
 </div>`,
 icon: 'warning',
@@ -9572,7 +9729,7 @@ await syncAllDataWithGoogleSheet(false);
 Swal.fire({
 icon: 'success',
 title: 'ล้างข้อมูลในเครื่องและโหลดใหม่สำเร็จ!',
-text: 'ข้อมูลทั้งหมดถูกซิงก์ตรงกับ Google Sheets ล่าสุดเรียบร้อยแล้ว',
+text: 'ข้อมูลทั้งหมดถูกซิงก์ตรงกับ Supabase Cloud ล่าสุดเรียบร้อยแล้ว',
 confirmButtonColor: '#059669'
 });
 } catch (err) {
@@ -9590,16 +9747,34 @@ confirmButtonColor: '#e11d48'
 function renderArchitectureGuideView(container) {
 if (!hasPermission('viewDB')) return;
 container.innerHTML = `
-<div class="custom-card bg-white dark:bg-slate-800 p-6 sm:p-8 shadow-sm border space-y-4">
-<h2 class="text-2xl font-bold text-blue-900 dark:text-white"><i class="fa-solid fa-code-branch mr-2 text-blue-600"></i>โครงสร้างระบบ & การเชื่อมต่อ GitHub + Google Sheets</h2>
-<p class="text-xs text-slate-600 dark:text-slate-300">ส่วนนี้แสดงเฉพาะผู้ดูแลระบบ (Admin) สำหรับการจัดการเชื่อมต่อฐานข้อมูล Google Sheets และ Deploy Web App</p>
-<div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-700/50 text-xs space-y-2">
-<div class="font-bold text-blue-700 dark:text-blue-300">ขั้นตอนการติดตั้งและเชื่อมต่อ:</div>
-<ol class="list-decimal pl-5 space-y-1.5">
-<li>นำไฟล์ <code>index.html</code>, <code>Code.gs</code>, <code>README.md</code> และ <code>.gitignore</code> อัปโหลดขึ้น GitHub Repository และเปิดใช้งาน GitHub Pages</li>
-<li>สร้าง Google Sheets ใหม่ ไปที่เมนู <b>ส่วนขยาย (Extensions) &gt; Apps Script</b> แล้ววางโค้ดจากไฟล์ <code>Code.gs</code></li>
-<li>เลือกฟังก์ชัน <code>SetupAllSheet</code> แล้วกด <b>Run (เรียกใช้)</b> 1 ครั้งเพื่อสร้างตารางและบัญชี Admin อัตโนมัติ</li>
-<li>กด <b>Deploy &gt; New deployment &gt; Web app</b> เลือก Execute as: <b>Me</b> และ Who has access: <b>Anyone</b> แล้วนำ Web App URL มากรอกในหน้า <b>ปรับแต่งเว็บแอป / สี / โลโก้ / Sheets</b></li>
+<div class="custom-card bg-white dark:bg-slate-800 p-6 sm:p-8 shadow-sm border space-y-5">
+<div>
+<h2 class="text-2xl font-bold text-emerald-900 dark:text-white"><i class="fa-solid fa-diagram-project mr-2 text-emerald-600"></i>โครงสร้างระบบ & ขั้นตอนการทำงานจริง (Supabase Cloud)</h2>
+<p class="text-xs text-slate-600 dark:text-slate-300 mt-1">สรุปสถาปัตยกรรมและกระบวนการทำงานจริงของระบบ E-Learning Pharmacy (ไม่ได้เชื่อมต่อ Google Sheets แล้ว)</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+<div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-slate-700/50 border border-emerald-200 dark:border-slate-600 space-y-1.5">
+<div class="font-bold text-emerald-800 dark:text-emerald-300"><i class="fa-solid fa-laptop-code mr-1"></i> 1. หน้าเว็บแอป (Frontend)</div>
+<p class="text-slate-600 dark:text-slate-300">ไฟล์ <code>index.html</code> ทำงานแบบ SPA มี <code>supabase-adapter.js</code> คอยดักจับคำสั่งบันทึก/ดึงข้อมูลทั้งหมดส่งเข้า Supabase โดยตรง</p>
+</div>
+<div class="p-4 rounded-2xl bg-blue-50/70 dark:bg-slate-700/50 border border-blue-200 dark:border-slate-600 space-y-1.5">
+<div class="font-bold text-blue-800 dark:text-blue-300"><i class="fa-solid fa-database mr-1"></i> 2. ฐานข้อมูล (Supabase)</div>
+<p class="text-slate-600 dark:text-slate-300">จัดเก็บข้อมูลทั้งหมดในตาราง PostgreSQL (<code>users</code>, <code>courses</code>, <code>lessons</code>, <code>progress</code>, <code>quiz</code>, <code>scores</code>, <code>certificates</code>, <code>notifications</code>, <code>system_settings</code>, <code>cert_settings</code>)</p>
+</div>
+<div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-slate-700/50 border border-indigo-200 dark:border-slate-600 space-y-1.5">
+<div class="font-bold text-indigo-800 dark:text-indigo-300"><i class="fa-solid fa-envelope-circle-check mr-1"></i> 3. ระบบส่งอีเมล (Edge Function)</div>
+<p class="text-slate-600 dark:text-slate-300">ใช้ Supabase Edge Function ชื่อ <code>send-email</code> เชื่อมต่อกับ <b>Brevo REST API</b> เพื่อส่งรหัส OTP กู้รหัสผ่าน และแนบไฟล์เกียรติบัตร PDF</p>
+</div>
+</div>
+
+<div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 text-xs space-y-2">
+<div class="font-bold text-emerald-800 dark:text-emerald-300">ขั้นตอนการดูแลระบบและตรวจสอบเมื่อเกิดปัญหา (สำหรับ Admin):</div>
+<ol class="list-decimal pl-5 space-y-1.5 text-slate-700 dark:text-slate-200">
+<li><b>การดู/แก้ไขข้อมูลดิบ:</b> เข้าไปที่ <b>Supabase Dashboard &gt; Table Editor</b> เลือกตารางที่ต้องการ หรือดูผ่านเมนู <b>🗄️ ฐานข้อมูลเบื้องหลัง (Admin)</b> ในเว็บแอป</li>
+<li><b>การตั้งค่าส่งอีเมล (OTP & PDF):</b> ตรวจสอบใน <b>Supabase &gt; Edge Functions &gt; Secrets</b> ว่ามี <code>BREVO_API_KEY</code> (ขึ้นต้นด้วย <code>xkeysib-...</code> จากแท็บ <b>API keys &amp; MCP</b> ของ Brevo) และ <code>FROM_EMAIL</code> ที่ Verify แล้ว</li>
+<li><b>การย้ายข้อมูลเดิมจาก Google Sheets (ทำครั้งเดียว):</b> ใช้ไฟล์ <code>migrate_to_supabase.gs</code> รันฟังก์ชัน <code>migrateAllSheetsToSupabase</code> ใน Apps Script เพื่อนำเข้าข้อมูลเดิมสู่ Supabase</li>
+<li><b>การซิงก์ข้ามเครื่อง:</b> ทุกเครื่องจะดึงข้อมูลชุดเดียวกันจาก Supabase อัตโนมัติทุก 3 วินาที และมี <code>IndexedDB</code> ช่วยแคชไฟล์สื่อขนาดใหญ่ในเครื่อง</li>
 </ol>
 </div>
 </div>
@@ -10072,7 +10247,7 @@ n: db.Notifications,
 cfg: buildGlobalConfigSnapshot()
 });
 
-updateSyncStatusUI(`ซิงก์: ${json.spreadsheetName || TARGET_SPREADSHEET_NAME}`, 'emerald');
+updateSyncStatusUI(`ซิงก์: ${json.spreadsheetName || 'Supabase Cloud'}`, 'emerald');
 
 if (prevSignature !== nextSignature) {
 refreshOpenCertificateModalIfAny();
@@ -10312,6 +10487,4 @@ showNonBlockingToast('นำข้อสอบออกแล้ว (กดป�
 </script>
 </body>
 </html> 
-
-
 
