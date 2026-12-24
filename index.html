@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+
 <html lang="th" class="light">
 <head>
 <meta charset="UTF-8">
@@ -234,6 +234,8 @@ color: #ffffff !important;
 }
 #bgStudioPatternLayer { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-repeat: repeat; transition: opacity 0.25s ease; }
 #authScreen, #appLayout { position: relative; z-index: 1; }
+#authCard { position: relative; z-index: 10; background-color: #ffffff; }
+html.dark #authCard { background-color: #1e293b !important; }
 </style>
 <style id="globalAdminCustomCss"></style>
 </head>
@@ -903,6 +905,8 @@ color: #ffffff !important;
         return { status: 'error', message: `ไม่พบ ${ent.pk}` };
       }
       await upsert(ent.table, [{ id: String(payload[ent.pk]), data: payload }]);
+      lastFingerprint = null;
+      cachedData = null;
       return { status: 'success' };
     }
 
@@ -915,6 +919,35 @@ color: #ffffff !important;
         const table = DELETE_TABLES[payload && payload.sheetName];
         if (!table || payload.id === undefined) return { status: 'error', message: 'deleteRecord: ข้อมูลไม่ครบ' };
         await removeById(table, payload.id);
+        lastFingerprint = null;
+        cachedData = null;
+        return { status: 'success' };
+      }
+      case 'saveSystemSettings': {
+        const rows = Object.keys(payload || {})
+          .filter(k => payload[k] !== undefined && payload[k] !== null)
+          .map(k => ({ id: k, data: payload[k] }));
+        await upsert('system_settings', rows);
+        lastFingerprint = null;
+        cachedData = null;
+        return { status: 'success' };
+      }
+      case 'saveCertSettings': {
+        const rows = Object.keys(payload || {})
+          .filter(k => payload[k] !== undefined && payload[k] !== null)
+          .map(k => ({ id: k, data: payload[k] }));
+        await upsert('cert_settings', rows);
+        lastFingerprint = null;
+        cachedData = null;
+        return { status: 'success' };
+      }
+      case 'replaceDeptProfSheets': {
+        await rpc('replace_dept_prof', {
+          depts: (payload && payload.HospitalDepartments) || [],
+          profs: (payload && payload.Professions) || []
+        });
+        lastFingerprint = null;
+        cachedData = null;
         return { status: 'success' };
       }
       case 'saveSystemSettings': {
@@ -2616,6 +2649,9 @@ const forgotLink = document.getElementById('btnForgotPassLink');
 if (forgotLink) forgotLink.style.color = accentColor;
 const regLink = document.getElementById('btnRegisterSwitchLink');
 if (regLink) regLink.style.color = accentColor;
+if (typeof applyBgStudioForCurrentPage === 'function') {
+  applyBgStudioForCurrentPage(currentUser ? currentView : 'login');
+}
 }
 
 function populateRegisterDropdowns() {
@@ -3157,6 +3193,7 @@ sessionStorage.removeItem('edulearn_hospital_session');
 currentUser = null;
 document.getElementById('appLayout').classList.add('hidden');
 document.getElementById('authScreen').classList.remove('hidden');
+if (typeof applyBgStudioForCurrentPage === 'function') applyBgStudioForCurrentPage('login');
 }
 
 // ==================== PLATFORM SHELL & NAVIGATION ====================
@@ -10568,14 +10605,70 @@ function applyBgStudioForCurrentPage(pageKey) {
   const layer = document.getElementById('bgStudioPatternLayer');
   const bodyRoot = document.getElementById('appBodyRoot');
   const authScreen = document.getElementById('authScreen');
+  const authCard = document.getElementById('authCard');
   if (!layer) return;
   const cfg = getEffectiveBgConfigForPage(pageKey);
   if (!cfg || document.documentElement.classList.contains('dark')) {
     layer.classList.add('hidden');
     layer.style.backgroundImage = 'none';
+    if (authScreen) {
+      authScreen.style.backgroundColor = '';
+      authScreen.style.zIndex = '1';
+    }
+    if (authCard) {
+      authCard.style.position = 'relative';
+      authCard.style.zIndex = '10';
+    }
+    if (bodyRoot && !document.documentElement.classList.contains('dark')) {
+      const t = { ...initialDatabase.SiteThemeSettings, ...db.SiteThemeSettings };
+      if (t.appBgImage) {
+        bodyRoot.style.backgroundImage = `url('${t.appBgImage}')`;
+        bodyRoot.style.backgroundSize = 'cover';
+        bodyRoot.style.backgroundAttachment = 'fixed';
+      } else {
+        bodyRoot.style.backgroundImage = '';
+        bodyRoot.style.backgroundColor = t.appBgColor || '#f8fafc';
+      }
+    }
     return;
   }
-  const targetEl = pageKey === 'login' ? authScreen : bodyRoot;
+
+  // กรณีหน้า Login: ใส่สี/ภาพ/ลวดลายเฉพาะที่พื้นหลังด้านนอกของ #authScreen และซ่อน #bgStudioPatternLayer เพื่อไม่ให้ทับกรอบกรอกข้อมูล
+  if (pageKey === 'login') {
+    layer.classList.add('hidden');
+    layer.style.backgroundImage = 'none';
+    if (authCard) {
+      authCard.style.position = 'relative';
+      authCard.style.zIndex = '10';
+      authCard.style.backgroundColor = document.documentElement.classList.contains('dark') ? '#1e293b' : '#ffffff';
+    }
+    if (authScreen) {
+      const baseBg = (cfg.mode === 'image' && cfg.bgImage)
+        ? `url('${cfg.bgImage}') center/cover no-repeat`
+        : (cfg.mode === 'solid'
+          ? (cfg.bgColor || '#f8fafc')
+          : `linear-gradient(${cfg.gradAngle || 135}deg, ${cfg.gradFrom || '#ecfdf5'}, ${cfg.gradTo || '#f8fafc'})`);
+      const patUri = (cfg.patternId && cfg.patternId !== 'none') ? buildPatternDataUri(cfg.patternId, cfg.patternColor || '#10b981') : '';
+      const patSize = Number(cfg.patternSize) || 64;
+      if (patUri) {
+        if (cfg.mode === 'solid') {
+          authScreen.style.backgroundColor = cfg.bgColor || '#f8fafc';
+          authScreen.style.backgroundImage = `url("${patUri}")`;
+          authScreen.style.backgroundSize = `${patSize}px`;
+          authScreen.style.backgroundRepeat = 'repeat';
+        } else {
+          authScreen.style.background = `url("${patUri}") repeat, ${baseBg}`;
+          authScreen.style.backgroundSize = `${patSize}px, cover`;
+        }
+      } else {
+        authScreen.style.background = baseBg;
+      }
+      authScreen.style.backgroundAttachment = 'fixed';
+    }
+    return;
+  }
+
+  const targetEl = bodyRoot;
   if (targetEl) {
     if (cfg.mode === 'image' && cfg.bgImage) {
       targetEl.style.backgroundImage = `url('${cfg.bgImage}')`;
@@ -10584,6 +10677,7 @@ function applyBgStudioForCurrentPage(pageKey) {
       targetEl.style.backgroundAttachment = 'fixed';
     } else if (cfg.mode === 'gradient') {
       targetEl.style.backgroundImage = `linear-gradient(${cfg.gradAngle || 135}deg, ${cfg.gradFrom || '#ecfdf5'}, ${cfg.gradTo || '#f8fafc'})`;
+      targetEl.style.backgroundAttachment = 'fixed';
     } else if (cfg.mode === 'solid') {
       targetEl.style.backgroundImage = 'none';
       targetEl.style.backgroundColor = cfg.bgColor || '#f8fafc';
@@ -10595,6 +10689,7 @@ function applyBgStudioForCurrentPage(pageKey) {
       layer.style.backgroundImage = `url("${uri}")`;
       layer.style.backgroundSize = `${Number(cfg.patternSize) || 64}px`;
       layer.style.opacity = String((Number(cfg.patternOpacity ?? 18)) / 100);
+      layer.style.zIndex = '0';
       layer.classList.remove('hidden');
       return;
     }
@@ -10602,68 +10697,225 @@ function applyBgStudioForCurrentPage(pageKey) {
   layer.classList.add('hidden');
 }
 
-function updateBgStudioField(key, val) {
+let bgStudioUndoStack = [];
+
+function pushBgStudioUndo() {
   const studio = ensureBgStudioState();
-  studio.pages[bgStudioSelectedPage][key] = val;
-  renderAdminBgStudioView(document.getElementById('mainViewContent'));
+  const snap = JSON.stringify(studio);
+  if (bgStudioUndoStack.length && bgStudioUndoStack[bgStudioUndoStack.length - 1] === snap) return;
+  bgStudioUndoStack.push(snap);
+  if (bgStudioUndoStack.length > 25) bgStudioUndoStack.shift();
 }
 
-function applyBgStudioTonePreset(id) {
-  const tp = BG_STUDIO_TONE_PRESETS.find(x => x.id === id);
-  if (!tp) return;
+function undoBgStudioEdit() {
+  if (!bgStudioUndoStack.length) {
+    showNonBlockingToast('ไม่มีประวัติการแก้ไขก่อนหน้า', 'warning');
+    return;
+  }
+  const prevSnap = bgStudioUndoStack.pop();
+  db.SiteThemeSettings.bgStudio = JSON.parse(prevSnap);
+  applyBgStudioForCurrentPage(currentView);
+  renderAdminBgStudioView(document.getElementById('mainViewContent'));
+  showNonBlockingToast('ย้อนกลับการแก้ไขก่อนหน้าเรียบร้อยแล้ว', 'info');
+}
+
+function resetBgStudioCurrentPage() {
+  pushBgStudioUndo();
   const studio = ensureBgStudioState();
+  studio.pages[bgStudioSelectedPage] = {
+    enabled: false, mode: 'gradient', bgColor: '#f8fafc', gradFrom: '#ecfdf5', gradTo: '#f8fafc',
+    gradAngle: 135, bgImage: '', patternId: 'none', patternColor: '#10b981', patternOpacity: 18, patternSize: 64
+  };
+  applyBgStudioForCurrentPage(currentView);
+  renderAdminBgStudioView(document.getElementById('mainViewContent'));
+  showNonBlockingToast('คืนค่าพื้นหลังหน้านี้เป็นค่าเริ่มต้นเดิมแล้ว', 'success');
+}
+
+function applyBgStudioTonePreset(presetId) {
+  const preset = BG_STUDIO_TONE_PRESETS.find(x => x.id === presetId);
+  if (!preset) return;
+  pushBgStudioUndo();
+  const studio = ensureBgStudioState();
+  if (!studio.pages[bgStudioSelectedPage]) {
+    studio.pages[bgStudioSelectedPage] = {
+      enabled: true, mode: 'gradient', bgColor: '#f8fafc', gradFrom: '#ecfdf5', gradTo: '#f8fafc',
+      gradAngle: 135, bgImage: '', patternId: 'none', patternColor: '#10b981', patternOpacity: 18, patternSize: 64
+    };
+  }
   const p = studio.pages[bgStudioSelectedPage];
   p.enabled = true;
   p.mode = 'gradient';
-  p.gradFrom = tp.color1;
-  p.gradTo = tp.color2;
-  p.patternColor = tp.patternColor;
+  p.gradFrom = preset.color1;
+  p.gradTo = preset.color2;
+  p.bgColor = preset.color1;
+  p.patternColor = preset.patternColor;
+  markLocalWrite();
+  saveDB();
+  applyBgStudioForCurrentPage(currentUser ? currentView : 'login');
+  renderAdminBgStudioView(document.getElementById('mainViewContent'));
+  showNonBlockingToast(`เปลี่ยนโทนสีเป็น "${preset.name}" เรียบร้อยแล้ว`, 'success');
+}
+
+function updateBgStudioField(key, val, skipRerender = false) {
+  pushBgStudioUndo();
+  const studio = ensureBgStudioState();
+  if (!studio.pages[bgStudioSelectedPage]) {
+    studio.pages[bgStudioSelectedPage] = {
+      enabled: true, mode: 'gradient', bgColor: '#f8fafc', gradFrom: '#ecfdf5', gradTo: '#f8fafc',
+      gradAngle: 135, bgImage: '', patternId: 'none', patternColor: '#10b981', patternOpacity: 18, patternSize: 64
+    };
+  }
+  const p = studio.pages[bgStudioSelectedPage];
+  p[key] = val;
+  if (['patternId', 'patternColor', 'patternOpacity', 'patternSize', 'gradFrom', 'gradTo', 'bgColor'].includes(key)) {
+    p.enabled = true;
+  }
+  markLocalWrite();
+  applyBgStudioForCurrentPage(currentUser ? currentView : 'login');
+  if (skipRerender) {
+    const prevPatLayer = document.getElementById('bgStudioPreviewPatLayer');
+    const lblOp = document.getElementById('bgStudioOpacityLbl');
+    const lblSz = document.getElementById('bgStudioSizeLbl');
+    if (lblOp) lblOp.textContent = `${p.patternOpacity ?? 18}%`;
+    if (lblSz) lblSz.textContent = `${p.patternSize || 64}px`;
+    if (prevPatLayer) {
+      const uri = p.patternId && p.patternId !== 'none' ? buildPatternDataUri(p.patternId, p.patternColor || '#10b981') : '';
+      if (uri) {
+        prevPatLayer.style.backgroundImage = `url("${uri}")`;
+        prevPatLayer.style.backgroundSize = `${Number(p.patternSize) || 64}px`;
+        prevPatLayer.style.opacity = String((Number(p.patternOpacity ?? 18)) / 100);
+        prevPatLayer.style.display = 'block';
+      } else {
+        prevPatLayer.style.display = 'none';
+      }
+    }
+    return;
+  }
   renderAdminBgStudioView(document.getElementById('mainViewContent'));
 }
 
 function uploadBgStudioCustomImage(fileInput) {
-  const file = fileInput.files[0];
+  const file = fileInput && fileInput.files ? fileInput.files[0] : null;
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const compressed = await compressImageDataUrl(reader.result, 1280, 0.8);
-    const studio = ensureBgStudioState();
-    const p = studio.pages[bgStudioSelectedPage];
-    p.enabled = true;
-    p.mode = 'image';
-    p.bgImage = compressed;
+  if (!file.type.startsWith('image/')) {
+    showNonBlockingToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น (.png, .jpg, .webp, .gif)', 'warning');
     fileInput.value = '';
-    renderAdminBgStudioView(document.getElementById('mainViewContent'));
-    showNonBlockingToast('อัปโหลดรูปพื้นหลังเรียบร้อยแล้ว', 'success');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => {
+    showNonBlockingToast('ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองไฟล์อื่น', 'error');
+    fileInput.value = '';
+  };
+  reader.onload = async () => {
+    try {
+      pushBgStudioUndo();
+      const raw = String(reader.result || '');
+      const compressed = file.type === 'image/svg+xml' ? raw : await compressImageDataUrl(raw, 1280, 0.8);
+      const studio = ensureBgStudioState();
+      if (!studio.pages[bgStudioSelectedPage]) {
+        studio.pages[bgStudioSelectedPage] = {
+          enabled: true, mode: 'image', bgColor: '#f8fafc', gradFrom: '#ecfdf5', gradTo: '#f8fafc',
+          gradAngle: 135, bgImage: '', patternId: 'none', patternColor: '#10b981', patternOpacity: 18, patternSize: 64
+        };
+      }
+      const p = studio.pages[bgStudioSelectedPage];
+      p.enabled = true;
+      p.mode = 'image';
+      p.bgImage = compressed;
+      fileInput.value = '';
+      markLocalWrite();
+      await saveDB();
+      applyBgStudioForCurrentPage(currentView);
+      renderAdminBgStudioView(document.getElementById('mainViewContent'));
+      showNonBlockingToast('อัปโหลดรูปพื้นหลังเรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      showNonBlockingToast('อัปโหลดรูปพื้นหลังไม่สำเร็จ: ' + (err.message || err), 'error');
+      fileInput.value = '';
+    }
   };
   reader.readAsDataURL(file);
 }
 
 function uploadBgStudioCustomPattern(fileInput) {
-  const file = fileInput.files[0];
+  const file = fileInput && fileInput.files ? fileInput.files[0] : null;
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const compressed = await compressImageDataUrl(reader.result, 240, 0.85);
-    const studio = ensureBgStudioState();
-    const newId = 'cp_' + Date.now();
-    studio.customPatterns.unshift({ id: newId, name: file.name.slice(0, 18), src: compressed });
-    studio.pages[bgStudioSelectedPage].enabled = true;
-    studio.pages[bgStudioSelectedPage].patternId = newId;
+  if (!file.type.startsWith('image/')) {
+    showNonBlockingToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น (.png, .jpg, .webp, .gif, .svg)', 'warning');
     fileInput.value = '';
-    renderAdminBgStudioView(document.getElementById('mainViewContent'));
-    showNonBlockingToast('เพิ่มลวดลาย/การ์ตูนใหม่เรียบร้อยแล้ว', 'success');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => {
+    showNonBlockingToast('ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองไฟล์อื่น', 'error');
+    fileInput.value = '';
+  };
+  reader.onload = async () => {
+    try {
+      pushBgStudioUndo();
+      const raw = String(reader.result || '');
+      const compressed = file.type === 'image/svg+xml' ? raw : await compressImageDataUrl(raw, 220, 0.78);
+      if (!compressed || !compressed.startsWith('data:')) {
+        throw new Error('แปลงไฟล์รูปภาพไม่สำเร็จ');
+      }
+      const studio = ensureBgStudioState();
+      if (!studio.pages[bgStudioSelectedPage]) {
+        studio.pages[bgStudioSelectedPage] = {
+          enabled: true, mode: 'gradient', bgColor: '#f8fafc', gradFrom: '#ecfdf5', gradTo: '#f8fafc',
+          gradAngle: 135, bgImage: '', patternId: 'none', patternColor: '#10b981', patternOpacity: 18, patternSize: 64
+        };
+      }
+      const newId = 'cp_' + Date.now();
+      const cleanName = (file.name || 'custom_pattern').replace(/\.[^/.]+$/, '').slice(0, 18);
+      studio.customPatterns.unshift({ id: newId, name: cleanName, src: compressed });
+      studio.pages[bgStudioSelectedPage].enabled = true;
+      studio.pages[bgStudioSelectedPage].patternId = newId;
+      fileInput.value = '';
+      markLocalWrite();
+      isPushingToCloud = true;
+      db.SiteThemeSettings.bgStudio = studio;
+      await saveDB();
+      applyBgStudioForCurrentPage(currentUser ? currentView : 'login');
+      renderAdminBgStudioView(document.getElementById('mainViewContent'));
+      await syncGlobalSettingsToCloud();
+      showNonBlockingToast('เพิ่มรูปการ์ตูน/ลวดลายใหม่และซิงก์ขึ้น Supabase เรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      showNonBlockingToast('เพิ่มลวดลายไม่สำเร็จ: ' + (err.message || err), 'error');
+      fileInput.value = '';
+    } finally {
+      isPushingToCloud = false;
+      markLocalWrite();
+    }
   };
   reader.readAsDataURL(file);
 }
 
-function deleteBgStudioCustomPattern(patId) {
+async function deleteBgStudioCustomPattern(patId) {
+  pushBgStudioUndo();
   const studio = ensureBgStudioState();
-  studio.customPatterns = studio.customPatterns.filter(x => x.id !== patId);
-  if (studio.pages[bgStudioSelectedPage]?.patternId === patId) {
-    studio.pages[bgStudioSelectedPage].patternId = 'none';
+  // ลบออกจากคลังลวดลายทันที (เทียบแบบ String ป้องกัน type ไม่ตรงกัน)
+  studio.customPatterns = (studio.customPatterns || []).filter(x => String(x.id) !== String(patId));
+  // ปลดลายที่ถูกลบออกจากทุกหน้าเป้าหมายที่เคยเลือกไว้
+  Object.keys(studio.pages || {}).forEach(pgKey => {
+    if (studio.pages[pgKey] && String(studio.pages[pgKey].patternId) === String(patId)) {
+      studio.pages[pgKey].patternId = 'none';
+    }
+  });
+  // อัปเดตเวลาเขียนล่าสุดในเครื่อง เพื่อป้องกัน silentRealtimePullFromCloud ดึงของเก่ามาทับ
+  markLocalWrite();
+  isPushingToCloud = true;
+  db.SiteThemeSettings.bgStudio = studio;
+  try {
+    await saveDB();
+    applyBgStudioForCurrentPage(currentUser ? currentView : 'login');
+    renderAdminBgStudioView(document.getElementById('mainViewContent'));
+    // บันทึกทับขึ้น Supabase Cloud ทันที
+    await syncGlobalSettingsToCloud();
+    showNonBlockingToast('ลบลวดลายถาวรและอัปเดตบน Supabase เรียบร้อยแล้ว', 'success');
+  } finally {
+    isPushingToCloud = false;
+    markLocalWrite();
   }
-  renderAdminBgStudioView(document.getElementById('mainViewContent'));
 }
 
 function renderAdminBgStudioView(container) {
@@ -10688,28 +10940,44 @@ function renderAdminBgStudioView(container) {
   <div class="flex flex-wrap justify-between items-center gap-3">
     <div>
       <h2 class="text-2xl font-bold text-emerald-900 dark:text-white"><i class="fa-solid fa-wand-magic-sparkles mr-2 text-emerald-600"></i>ปรับแต่งพื้นหลัง & ลวดลายการ์ตูน (Admin Studio)</h2>
-      <p class="text-xs text-slate-500">เลือกหน้าเป้าหมาย อัปโหลดรูปพื้นหลัง จัดโทนสี และเพิ่มลวดลาย/การ์ตูนได้ตามต้องการ</p>
-    </div>
-    <button onclick="saveDB(); syncGlobalSettingsToCloud(); applyBgStudioForCurrentPage(currentView); showNonBlockingToast('บันทึกพื้นหลังและลวดลายเรียบร้อยแล้ว', 'success')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
-      <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกและใช้งานทันที
-    </button>
-  </div>
-
-  <div class="custom-card bg-white dark:bg-slate-800 p-5 shadow-sm border space-y-3">
-    <div class="flex flex-wrap justify-between items-center gap-2">
-      <div class="font-bold text-sm text-emerald-900 dark:text-emerald-300">1. เลือกหน้าเป้าหมายที่ต้องการแสดงพื้นหลัง</div>
-      <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
-        <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="updateBgStudioField('enabled', this.checked)" class="w-4 h-4 accent-emerald-600">
-        เปิดใช้งานพื้นหลังพิเศษสำหรับหน้านี้
-      </label>
+      <p class="text-xs text-slate-500">เลือกหน้าเป้าหมาย อัปโหลดรูปพื้นหลัง จัดโทนสี และเพิ่มลวดลาย/การ์ตูนได้ตามต้องการ (แสดงผลตัวอย่างแบบเรียลไทม์)</p>
     </div>
     <div class="flex flex-wrap gap-2">
-      ${BG_STUDIO_PAGES.map(pg => `<button type="button" onclick="bgStudioSelectedPage='${pg.id}'; renderAdminBgStudioView(document.getElementById('mainViewContent'))" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${pg.id === bgStudioSelectedPage ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 dark:bg-slate-700'}">${sanitizeHTML(pg.label)}</button>`).join('')}
+      <button type="button" onclick="undoBgStudioEdit()" ${bgStudioUndoStack.length === 0 ? 'disabled' : ''} class="px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow disabled:opacity-40 transition">
+        <i class="fa-solid fa-rotate-left mr-1"></i> ย้อนกลับก่อนแก้ไข
+      </button>
+      <button type="button" onclick="resetBgStudioCurrentPage()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">
+        <i class="fa-solid fa-eraser mr-1"></i> คืนค่าเดิมหน้านี้
+      </button>
+      <button type="button" onclick="saveDB(); syncGlobalSettingsToCloud(); applyBgStudioForCurrentPage(currentView); showNonBlockingToast('บันทึกพื้นหลังและลวดลายเรียบร้อยแล้ว', 'success')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+        <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกและใช้งานทันที
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. เลือกหน้าเป้าหมายที่ต้องการตกแต่ง -->
+  <div class="custom-card bg-white dark:bg-slate-800 p-4 shadow-sm border space-y-2.5">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <div class="font-bold text-sm text-emerald-900 dark:text-emerald-300"><i class="fa-solid fa-layer-group mr-1"></i> 1. เลือกหน้าเป้าหมายที่ต้องการปรับแต่งพื้นหลัง</div>
+      <label class="flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-slate-700 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-slate-600">
+        <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="updateBgStudioField('enabled', this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+        เปิดใช้งานพื้นหลังหน้านี้
+      </label>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs">
+      ${BG_STUDIO_PAGES.map(pg => {
+        const isActive = bgStudioSelectedPage === pg.id;
+        const isEnabled = !!studio.pages[pg.id]?.enabled;
+        return `<button type="button" onclick="bgStudioSelectedPage='${pg.id}'; renderAdminBgStudioView(document.getElementById('mainViewContent'))" class="px-3 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 ${isActive ? 'bg-emerald-600 text-white border-emerald-600 shadow' : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-emerald-50'}">
+          ${isEnabled ? `<span class="w-2 h-2 rounded-full ${isActive ? 'bg-amber-300' : 'bg-emerald-500'}"></span>` : ''}
+          <span>${sanitizeHTML(pg.label)}</span>
+        </button>`;
+      }).join('')}
     </div>
   </div>
 
   <div class="relative h-44 rounded-3xl border overflow-hidden flex items-center justify-center shadow-inner" style="${previewBgStyle}">
-    ${previewPatUri ? `<div style="position:absolute;inset:0;background-image:url(&quot;${previewPatUri}&quot;);background-size:${Number(p.patternSize) || 64}px;background-repeat:repeat;opacity:${(Number(p.patternOpacity ?? 18)) / 100};pointer-events:none;"></div>` : ''}
+    <div id="bgStudioPreviewPatLayer" style="position:absolute;inset:0;${previewPatUri ? `display:block;background-image:url(&quot;${previewPatUri}&quot;);background-size:${Number(p.patternSize) || 64}px;` : 'display:none;'}background-repeat:repeat;opacity:${(Number(p.patternOpacity ?? 18)) / 100};pointer-events:none;"></div>
     <div class="relative z-10 bg-white/90 dark:bg-slate-800/90 px-6 py-3 rounded-2xl shadow font-bold text-sm text-emerald-900 dark:text-white">
       ตัวอย่างพื้นหลังหน้า: ${sanitizeHTML(BG_STUDIO_PAGES.find(x => x.id === bgStudioSelectedPage)?.label || bgStudioSelectedPage)}
     </div>
@@ -10732,13 +11000,17 @@ function renderAdminBgStudioView(container) {
         <div><label class="block mb-1 font-semibold">สีพื้นเดี่ยว</label><input type="color" value="${p.bgColor || '#f8fafc'}" onchange="updateBgStudioField('bgColor', this.value)" class="w-full h-8 rounded cursor-pointer"></div>
       </div>
       <div class="space-y-1.5">
-        <label class="block font-semibold">รูปภาพพื้นหลัง (URL หรืออัปโหลดไฟล์)</label>
+        <div class="flex justify-between items-center">
+          <label class="block font-semibold">รูปภาพพื้นหลัง (URL หรืออัปโหลดไฟล์)</label>
+          ${p.bgImage ? `<button type="button" onclick="updateBgStudioField('bgImage', ''); updateBgStudioField('mode', 'gradient'); showNonBlockingToast('ลบรูปภาพพื้นหลังออกแล้ว', 'info')" class="text-[11px] font-bold text-rose-600 hover:underline"><i class="fa-solid fa-trash-can mr-1"></i> ลบรูปภาพนี้</button>` : ''}
+        </div>
         <div class="flex gap-1.5">
           <input type="text" value="${sanitizeHTML(p.bgImage || '')}" onchange="updateBgStudioField('bgImage', this.value.trim())" placeholder="https://..." class="flex-1 px-3 py-1.5 rounded-xl border dark:bg-slate-900">
           <label class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer hover:bg-emerald-700 shrink-0">
             <i class="fa-solid fa-upload mr-1"></i> อัปโหลดรูป
             <input type="file" accept="image/*" class="hidden" onchange="uploadBgStudioCustomImage(this)">
           </label>
+          ${p.bgImage ? `<button type="button" onclick="updateBgStudioField('bgImage', ''); updateBgStudioField('mode', 'gradient'); showNonBlockingToast('ลบรูปภาพพื้นหลังออกแล้ว', 'info')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold shrink-0" title="ลบรูปภาพพื้นหลัง"><i class="fa-solid fa-trash-can"></i></button>` : ''}
         </div>
       </div>
     </div>
@@ -10746,15 +11018,17 @@ function renderAdminBgStudioView(container) {
     <div class="custom-card bg-white dark:bg-slate-800 p-5 shadow-sm border space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-2">
         <div class="font-bold text-sm text-emerald-900 dark:text-emerald-300">3. คลังลวดลาย & การ์ตูน</div>
-        <label class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
-          <i class="fa-solid fa-plus mr-1"></i> เพิ่มรูปการ์ตูน/ลวดลายเอง
-          <input type="file" accept="image/*" class="hidden" onchange="uploadBgStudioCustomPattern(this)">
-        </label>
+        <div class="shrink-0">
+          <input id="bgStudioCustomPatternInput" type="file" accept="image/*" class="hidden" onchange="uploadBgStudioCustomPattern(this)">
+          <button type="button" onclick="document.getElementById('bgStudioCustomPatternInput').click()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow transition">
+            <i class="fa-solid fa-plus mr-1"></i> เพิ่มรูปการ์ตูน/ลวดลายเอง
+          </button>
+        </div>
       </div>
       <div class="grid grid-cols-3 gap-2 items-center">
-        <div><label class="block mb-1 font-semibold">สีลวดลาย</label><input type="color" value="${p.patternColor || '#10b981'}" onchange="updateBgStudioField('patternColor', this.value)" class="w-full h-8 rounded cursor-pointer"></div>
-        <div><label class="block mb-1 font-semibold">ความโปร่งใส: ${p.patternOpacity ?? 18}%</label><input type="range" min="2" max="100" value="${p.patternOpacity ?? 18}" oninput="updateBgStudioField('patternOpacity', Number(this.value))" class="w-full accent-emerald-600"></div>
-        <div><label class="block mb-1 font-semibold">ขนาดลาย: ${p.patternSize || 64}px</label><input type="range" min="24" max="180" value="${p.patternSize || 64}" oninput="updateBgStudioField('patternSize', Number(this.value))" class="w-full accent-emerald-600"></div>
+        <div><label class="block mb-1 font-semibold">สีลวดลาย</label><input type="color" value="${p.patternColor || '#10b981'}" oninput="updateBgStudioField('patternColor', this.value, true)" onchange="updateBgStudioField('patternColor', this.value)" class="w-full h-8 rounded cursor-pointer"></div>
+        <div><label class="block mb-1 font-semibold">ความโปร่งใส: <span id="bgStudioOpacityLbl">${p.patternOpacity ?? 18}%</span></label><input type="range" min="2" max="100" value="${p.patternOpacity ?? 18}" oninput="updateBgStudioField('patternOpacity', Number(this.value), true)" onchange="saveDB()" class="w-full accent-emerald-600"></div>
+        <div><label class="block mb-1 font-semibold">ขนาดลาย: <span id="bgStudioSizeLbl">${p.patternSize || 64}px</span></label><input type="range" min="24" max="180" value="${p.patternSize || 64}" oninput="updateBgStudioField('patternSize', Number(this.value), true)" onchange="saveDB()" class="w-full accent-emerald-600"></div>
       </div>
       <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
         ${allPatterns.map(pat => {
