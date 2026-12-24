@@ -1,4 +1,4 @@
-
+<!DOCTYPE html>
 <html lang="th" class="light">
 <head>
 <meta charset="UTF-8">
@@ -383,6 +383,10 @@ html.dark #authCard { background-color: #1e293b !important; }
 
 <button onclick="forceSyncAndClearDeviceCache()" id="btnClearCacheTop" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-amber-600 dark:text-amber-300 hover:scale-105 transition" title="ล้างแคชเก่าในเครื่องและซิงก์ข้อมูลล่าสุด">
 <i class="fa-solid fa-broom"></i>
+</button>
+
+<button onclick="openContactAdminModal()" id="btnContactAdminTop" class="hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-blue-600 dark:text-sky-300 hover:scale-105 transition" title="ส่งข้อความหาผู้ดูแลระบบ (Admin)">
+<i class="fa-solid fa-headset"></i>
 </button>
 
 <div class="relative">
@@ -1689,7 +1693,8 @@ const lbl = document.getElementById('gsSyncStatusText');
 const btn = document.getElementById('gsSyncStatusBtn');
 if (lbl) lbl.textContent = text;
 if (btn) {
-btn.className = `flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border transition ${
+const showForAdmin = typeof isAdmin === 'function' && isAdmin();
+btn.className = `${showForAdmin ? 'flex' : 'hidden'} items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border transition ${
 colorTone === 'amber' ? 'bg-amber-50 text-amber-700 border-amber-200' :
 colorTone === 'slate' ? 'bg-slate-100 text-slate-600 border-slate-200' :
 'bg-emerald-50 dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-slate-600'
@@ -3238,11 +3243,19 @@ btnPlaceholder.innerHTML = hasPermission('broadcastNotif') ? `<button type="butt
 const isStudentUser = currentUser && currentUser.Role === 'Student';
 const gsSyncBtn = document.getElementById('gsSyncStatusBtn');
 if (gsSyncBtn) {
-gsSyncBtn.classList.toggle('hidden', isStudentUser);
+gsSyncBtn.classList.toggle('hidden', !isAdmin());
 }
 const sbFooterBanner = document.getElementById('sidebarFooterBanner');
 if (sbFooterBanner) {
-sbFooterBanner.classList.toggle('hidden', isStudentUser);
+sbFooterBanner.classList.toggle('hidden', !isAdmin());
+}
+const clearCacheBtn = document.getElementById('btnClearCacheTop');
+if (clearCacheBtn) {
+clearCacheBtn.classList.toggle('hidden', !isAdmin());
+}
+const contactAdminBtn = document.getElementById('btnContactAdminTop');
+if (contactAdminBtn) {
+contactAdminBtn.classList.toggle('hidden', isAdmin());
 }
 
 updateMyEarnedCertBadge();
@@ -3437,6 +3450,58 @@ const adminUser = db.Users.find(u => u.Role === 'Admin');
 pushNotification(adminUser ? adminUser.UserID : 'admin', `📩 คำขอแก้ไขสายวิชาชีพจาก ${currentUser.FullName} (${currentUser.UserID}): ขอเปลี่ยนเป็น "${newProf}" เหตุผล: ${reason}`, 'System');
 saveDB();
 Swal.fire({ icon: 'success', title: 'ส่งคำขอเรียบร้อยแล้ว', text: 'ผู้ดูแลระบบได้รับแจ้งเตือนคำขอของคุณแล้วครับ', confirmButtonColor: '#059669' });
+}
+});
+}
+
+function openContactAdminModal() {
+if (!currentUser) return;
+Swal.fire({
+title: 'ส่งข้อความถึงผู้ดูแลระบบ (Admin)',
+html: `
+<div class="text-left text-xs space-y-3">
+<p class="text-slate-500">ผู้ส่ง: <strong>${sanitizeHTML(currentUser.FullName)}</strong> (${sanitizeHTML(currentUser.UserID)} • ${sanitizeHTML(currentUser.Role)})</p>
+<div>
+<label class="font-bold block mb-1">หัวข้อเรื่อง *</label>
+<select id="msgAdminTopic" class="w-full px-3 py-2 rounded-xl border">
+<option value="ขอแก้ไขสิทธิ์การใช้งาน">ขอแก้ไขสิทธิ์การใช้งาน</option>
+<option value="ขอแก้ไขสายวิชาชีพ/ข้อมูลส่วนตัว">ขอแก้ไขสายวิชาชีพ/ข้อมูลส่วนตัว</option>
+<option value="แจ้งปัญหาการใช้งานระบบ">แจ้งปัญหาการใช้งานระบบ</option>
+<option value="อื่นๆ">อื่นๆ</option>
+</select>
+</div>
+<div>
+<label class="font-bold block mb-1">รายละเอียดข้อความถึง Admin *</label>
+<textarea id="msgAdminBody" rows="3" class="w-full px-3 py-2 rounded-xl border" placeholder="พิมพ์ข้อความที่ต้องการแจ้งผู้ดูแลระบบ..."></textarea>
+</div>
+</div>
+`,
+showCancelButton: true,
+confirmButtonText: 'ส่งข้อความถึง Admin',
+cancelButtonText: 'ยกเลิก',
+confirmButtonColor: '#2563eb',
+preConfirm: () => {
+const body = (document.getElementById('msgAdminBody')?.value || '').trim();
+if (!body) {
+Swal.showValidationMessage('กรุณากรอกรายละเอียดข้อความก่อนกดส่ง');
+return false;
+}
+return {
+topic: document.getElementById('msgAdminTopic')?.value || 'อื่นๆ',
+body
+};
+}
+}).then(res => {
+if (res.isConfirmed && res.value) {
+const adminUser = db.Users.find(u => String(u.Role || '').toLowerCase() === 'admin');
+const targetAdminId = adminUser ? adminUser.UserID : 'admin';
+pushNotification(
+targetAdminId,
+`💬 ข้อความจาก ${currentUser.FullName} (${currentUser.UserID} • ${currentUser.Role}) [${res.value.topic}]: ${res.value.body}`,
+'System'
+);
+saveDB();
+Swal.fire({ icon: 'success', title: 'ส่งข้อความเรียบร้อยแล้ว', text: 'ผู้ดูแลระบบได้รับข้อความแจ้งเตือนของคุณแล้วครับ', confirmButtonColor: '#059669' });
 }
 });
 }
@@ -10198,7 +10263,7 @@ function startRealtimeSyncEngine() {
 if (realtimeSyncTimer) clearInterval(realtimeSyncTimer);
 
 realtimeSyncTimer = setInterval(() => {
-if (document.visibilityState === 'visible' && !isSyncingNow && !isPushingToCloud && !Swal.isVisible()) {
+if (document.visibilityState === 'visible' && !isSyncingNow && !isPushingToCloud && !Swal.isVisible() && currentView !== 'adminBgStudio') {
 const modalOpen = ['courseModal', 'lessonModal', 'quizModal'].some(id => {
 const el = document.getElementById(id);
 return el && !el.classList.contains('hidden');
@@ -10306,7 +10371,7 @@ if (isAdmin() && currentUser) currentUser.Role = 'Admin';
 updateMyEarnedCertBadge();
 renderSidebarMenu();
 renderNotifications();
-if (!Swal.isVisible() && currentView !== 'certDesigner' && !activeLearningSession.timerInterval && !activeQuizTimer) {
+if (!Swal.isVisible() && currentView !== 'certDesigner' && currentView !== 'adminBgStudio' && !activeLearningSession.timerInterval && !activeQuizTimer) {
 switchView(currentView);
 }
 }
@@ -10825,62 +10890,15 @@ function uploadBgStudioCustomImage(fileInput) {
       p.bgImage = compressed;
       fileInput.value = '';
       markLocalWrite();
-      await saveDB();
-      applyBgStudioForCurrentPage(currentView);
-      renderAdminBgStudioView(document.getElementById('mainViewContent'));
-      showNonBlockingToast('อัปโหลดรูปพื้นหลังเรียบร้อยแล้ว', 'success');
-    } catch (err) {
-      showNonBlockingToast('อัปโหลดรูปพื้นหลังไม่สำเร็จ: ' + (err.message || err), 'error');
-      fileInput.value = '';
-    }
-  };
-  reader.readAsDataURL(file);
-}
-
-function uploadBgStudioCustomPattern(fileInput) {
-  const file = fileInput && fileInput.files ? fileInput.files[0] : null;
-  if (!file) return;
-  if (!file.type.startsWith('image/')) {
-    showNonBlockingToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น (.png, .jpg, .webp, .gif, .svg)', 'warning');
-    fileInput.value = '';
-    return;
-  }
-  const reader = new FileReader();
-  reader.onerror = () => {
-    showNonBlockingToast('ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองไฟล์อื่น', 'error');
-    fileInput.value = '';
-  };
-  reader.onload = async () => {
-    try {
-      pushBgStudioUndo();
-      const raw = String(reader.result || '');
-      const compressed = file.type === 'image/svg+xml' ? raw : await compressImageDataUrl(raw, 220, 0.78);
-      if (!compressed || !compressed.startsWith('data:')) {
-        throw new Error('แปลงไฟล์รูปภาพไม่สำเร็จ');
-      }
-      const studio = ensureBgStudioState();
-      if (!studio.pages[bgStudioSelectedPage]) {
-        studio.pages[bgStudioSelectedPage] = {
-          enabled: true, mode: 'gradient', bgColor: '#f8fafc', gradFrom: '#ecfdf5', gradTo: '#f8fafc',
-          gradAngle: 135, bgImage: '', patternId: 'none', patternColor: '#10b981', patternOpacity: 18, patternSize: 64
-        };
-      }
-      const newId = 'cp_' + Date.now();
-      const cleanName = (file.name || 'custom_pattern').replace(/\.[^/.]+$/, '').slice(0, 18);
-      studio.customPatterns.unshift({ id: newId, name: cleanName, src: compressed });
-      studio.pages[bgStudioSelectedPage].enabled = true;
-      studio.pages[bgStudioSelectedPage].patternId = newId;
-      fileInput.value = '';
-      markLocalWrite();
       isPushingToCloud = true;
       db.SiteThemeSettings.bgStudio = studio;
       await saveDB();
-      applyBgStudioForCurrentPage(currentUser ? currentView : 'login');
+      applyBgStudioForCurrentPage(currentView);
       renderAdminBgStudioView(document.getElementById('mainViewContent'));
       await syncGlobalSettingsToCloud();
-      showNonBlockingToast('เพิ่มรูปการ์ตูน/ลวดลายใหม่และซิงก์ขึ้น Supabase เรียบร้อยแล้ว', 'success');
+      showNonBlockingToast('อัปโหลดรูปพื้นหลังเรียบร้อยแล้ว', 'success');
     } catch (err) {
-      showNonBlockingToast('เพิ่มลวดลายไม่สำเร็จ: ' + (err.message || err), 'error');
+      showNonBlockingToast('อัปโหลดรูปพื้นหลังไม่สำเร็จ: ' + (err.message || err), 'error');
       fileInput.value = '';
     } finally {
       isPushingToCloud = false;
@@ -11046,7 +11064,25 @@ function renderAdminBgStudioView(container) {
     </div>
   </div>`;
 }
+
+// ==================== PROTECTION: DISABLE RIGHT-CLICK & VIEW SOURCE SHORTCUTS ====================
+(function () {
+  document.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+  });
+  document.addEventListener('keydown', function (e) {
+    const key = String(e.key || '').toUpperCase();
+    const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+    if (
+      key === 'F12' ||
+      (isCtrlOrMeta && e.shiftKey && ['I', 'J', 'C'].includes(key)) ||
+      (isCtrlOrMeta && ['U', 'S'].includes(key))
+    ) {
+      e.preventDefault();
+      return false;
+    }
+  });
+})();
 </script>
 </body>
 </html>
-
